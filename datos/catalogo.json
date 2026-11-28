@@ -1,0 +1,330 @@
+{
+  "_ayuda": "Catálogo de ImpresionA. Los precios van en USD; la web los muestra en CUP con la tasa semanal de elTOQUE, redondeados hacia arriba a la decena. 'antes' es el precio anterior en USD (sale tachado). 'estado': activo, agotado u oculto. 'vale' es el nombre que sale en el mensaje de WhatsApp y en la contabilidad (igual que en la hoja Precio de Venta). Instrucciones completas en el README.",
+
+  "negocio": {
+    "nombre": "Meraki Designs",
+    "submarca": "ImpresionA",
+    "lema": "Impresiones de calidad en papel fotográfico: polaroids, pósters, stickers y mucho más.",
+    "lugar": "Playa, La Habana",
+    "url": "https://merakidesigns-cu.github.io/catalogo/",
+    "ruta_web": "/catalogo/",
+    "whatsapp": "5353348836",
+    "instagram": "meraki_designs.cu",
+    "email": "merakidesigns.cu@gmail.com",
+    "grupo_whatsapp": "https://chat.whatsapp.com/JyCvcWaYy4jIVgf5dXQYta",
+    "horario": { "modo": "siempre", "_ayuda": "modo: siempre, cerrado o rangos. Con rangos: \"rangos\": [{\"dias\": [1,2,3,4,5], \"desde\": \"09:00\", \"hasta\": \"20:00\"}] (0 = domingo)." },
+    "domicilio": true,
+    "recogida": true,
+    "cintillo": [
+      "¡Encuentre el regalo perfecto con nuestros Super Combos!",
+      "Express: listo el mismo día en polaroids y pósters de 20×25 cm"
+    ],
+    "evento": { "activo": false, "titulo": "Feria de emprendimientos en FBIO", "fecha": "17 de noviembre", "texto": "Venga a vernos en persona." }
+  },
+
+  "tasa_respaldo": 980,
+  "diseno_usd": { "desde": 15, "hasta": 50 },
+
+  "resenas": {
+    "nota": 5.0,
+    "total": 5,
+    "destacadas": [
+      { "nombre": "Sabrina H.", "estrellas": 5, "texto": "Encantada con la atención de la muchacha. Muy agradable y respetuosa, mantuvo en privado mis fotos privadas" },
+      { "nombre": "amaretto rod", "estrellas": 5, "texto": "Todo de muy buena calidad, relación calidad precio 10/10. La atención muy buena. Tankes" }
+    ]
+  },
+
+  "categorias": [
+    { "id": "combos", "nombre": "Super Combos", "banner": "7ij9bah8iv", "texto": "Lo mejor de ImpresionA en un solo paquete y con descuento. Perfectos para regalar." },
+    { "id": "fotografia", "nombre": "Fotografía", "banner": "sgsobcx7di", "texto": "Polaroids, fotos, carretes e imanes: sus recuerdos, en papel fotográfico." },
+    { "id": "personalizados", "nombre": "Pósters personalizados", "banner": "w8kgvb45kh", "texto": "Una impresión única, hecha a su medida: una foto, un álbum, su película favorita o el cielo de una fecha especial." },
+    { "id": "posters-xl", "nombre": "Pósters XL en stock", "banner": "je3e5dt1an", "texto": "Pósters de 30×45 cm ya impresos y listos para llevar. Series, películas, anime, juegos, música y deportes." },
+    { "id": "stickers", "nombre": "Stickers", "banner": "jdxz5e6zy3", "texto": "En papel fotográfico autoadhesivo, de 5, 7 y 10 cm. Sus fotos, logos o ilustraciones." },
+    { "id": "emprendimientos", "nombre": "Emprendimientos", "banner": "g1a3gz16hl", "texto": "Para llevar la imagen de su negocio al siguiente nivel." }
+  ],
+
+  "productos": [
+    {
+      "id": "combo-xl-stickers-polaroids", "categoria": "combos", "destacado": true,
+      "nombre": "Póster XL personalizado + 4 stickers + 6 polaroids",
+      "foto": "poster-xl-personalizado-4-stickers-5-polaroids-qf8",
+      "descripcion": "Un póster de 30×45 cm con la imagen que usted quiera, 4 stickers de 5 cm y 6 polaroids de 5×8 cm.",
+      "usd": 6.75, "antes": 7.5, "vale": "Combo 6 pol, 4 stk, 1 pos XL",
+      "contiene": [ { "id": "poster-personalizado", "variante": 2, "n": 1 }, { "id": "stickers-5", "variante": 0, "n": 1 }, { "id": "polaroids", "variante": 0, "n": 1 } ]
+    },
+    {
+      "id": "combo-album-2-canciones", "categoria": "combos", "destacado": true,
+      "nombre": "Póster de álbum + 2 canciones",
+      "foto": "1-album-poster-2-canciones-5c5",
+      "descripcion": "El póster del álbum de su artista favorito y dos pósters de canciones estilo Spotify.",
+      "usd": 5.85, "antes": 6.5, "vale": "Combo 1 alb, 2 canc",
+      "campos": [
+        { "id": "album", "etiqueta": "Álbum y artista", "requerido": true },
+        { "id": "cancion1", "etiqueta": "Canción 1 y artista", "requerido": true },
+        { "id": "cancion2", "etiqueta": "Canción 2 y artista", "requerido": true }
+      ],
+      "contiene": [ { "id": "poster-album", "variante": 0, "n": 1 }, { "id": "spotify", "variante": 1, "n": 2 } ]
+    },
+    {
+      "id": "combo-6-polaroids-4-stickers", "categoria": "combos",
+      "nombre": "6 polaroids + 4 stickers",
+      "foto": "5-polaroids-5-stickers-80g",
+      "descripcion": "6 polaroids de 5×8 cm y 4 stickers de 5 cm con sus fotos.",
+      "usd": 2.7, "antes": 3, "vale": "Combo 6 pol, 4 stk",
+      "contiene": [ { "id": "polaroids", "variante": 0, "n": 1 }, { "id": "stickers-5", "variante": 0, "n": 1 } ]
+    },
+    {
+      "id": "combo-12-polaroids-cancion", "categoria": "combos",
+      "nombre": "12 polaroids + 1 canción",
+      "foto": "10-polaroids-1-cancion-lpo",
+      "descripcion": "12 polaroids de 5×8 cm y un póster de canción estilo Spotify.",
+      "usd": 5.4, "antes": 6, "vale": "Combo 12 pol, 1 canc",
+      "campos": [ { "id": "cancion", "etiqueta": "Canción y artista", "requerido": true } ],
+      "contiene": [ { "id": "polaroids", "variante": 1, "n": 1 }, { "id": "spotify", "variante": 1, "n": 1 } ]
+    },
+    {
+      "id": "combo-noche-polaroids", "categoria": "combos",
+      "nombre": "Noche estrellada + 6 polaroids",
+      "foto": "combo-noche-polaroids",
+      "descripcion": "El mapa del cielo de una fecha especial (20×25 cm) y 6 polaroids de 5×8 cm.",
+      "usd": 4.05, "antes": 4.5, "vale": "Combo star M, 6 pol",
+      "campos": [
+        { "id": "fecha", "etiqueta": "Fecha especial", "requerido": true, "ayuda": "Ej.: 14/02/2024" },
+        { "id": "lugar", "etiqueta": "Lugar", "requerido": true, "ayuda": "Ej.: La Habana" },
+        { "id": "dedicatoria", "etiqueta": "Dedicatoria (opcional)" }
+      ],
+      "contiene": [ { "id": "noche-estrellada", "variante": 0, "n": 1 }, { "id": "polaroids", "variante": 0, "n": 1 } ]
+    },
+    {
+      "id": "combo-polaroids-carretes", "categoria": "combos",
+      "nombre": "6 polaroids + 2 carretes de 3 fotos",
+      "foto": "combo-polaroids-carretes",
+      "descripcion": "6 polaroids de 5×8 cm y 2 carretes de 3 fotos estilo fotomatón.",
+      "usd": 3.96, "antes": 4.4, "vale": "Combo 6 pol, 2 car 3",
+      "contiene": [ { "id": "polaroids", "variante": 0, "n": 1 }, { "id": "carretes", "variante": 0, "n": 2 } ]
+    },
+    {
+      "id": "combo-iman-polaroids-foto", "categoria": "combos",
+      "nombre": "Foto en imán + 6 polaroids + foto 10×15",
+      "foto": "combo-iman-polaroids-foto",
+      "descripcion": "Una foto en imán para la nevera, 6 polaroids de 5×8 cm y una foto de 10×15 cm.",
+      "usd": 5.4, "antes": 6, "vale": "Combo ima, 6 pol, std",
+      "contiene": [ { "id": "iman", "variante": 0, "n": 1 }, { "id": "polaroids", "variante": 0, "n": 1 }, { "id": "foto-10x15", "variante": 0, "n": 1 } ]
+    },
+    {
+      "id": "combo-trio-xl", "categoria": "combos",
+      "nombre": "Trío XL: noche estrellada + póster personalizado + póster de álbum",
+      "foto": "combo-trio-xl",
+      "descripcion": "Tres pósters de 30×45 cm: el cielo de una fecha especial, una imagen que usted elija y el álbum de su artista favorito.",
+      "usd": 11.7, "antes": 13, "vale": "Combo star XL, pos XL, alb XL",
+      "campos": [
+        { "id": "fecha", "etiqueta": "Fecha especial", "requerido": true },
+        { "id": "lugar", "etiqueta": "Lugar", "requerido": true },
+        { "id": "album", "etiqueta": "Álbum y artista", "requerido": true }
+      ],
+      "contiene": [ { "id": "noche-estrellada", "variante": 1, "n": 1 }, { "id": "poster-personalizado", "variante": 2, "n": 1 }, { "id": "poster-album", "variante": 1, "n": 1 } ]
+    },
+
+    {
+      "id": "polaroids", "categoria": "fotografia", "destacado": true,
+      "nombre": "Polaroids 5×8 cm",
+      "foto": "10-polaroids-uta",
+      "descripcion": "Sus fotos favoritas con el marco blanco de las polaroids. Ideales para regalar o decorar su espacio. Las fotos se envían por WhatsApp después de hacer el pedido.",
+      "variantes": [
+        { "nombre": "6 polaroids", "usd": 2, "vale": "6 polaroids", "foto": "5-polaroids-tmn",
+          "express": { "usd": 3, "vale": "6 polaroids Express" } },
+        { "nombre": "12 polaroids", "usd": 3, "antes": 4, "vale": "12 polaroids",
+          "express": { "usd": 4.05, "antes": 4.5, "vale": "Polaroids Express (12)" } }
+      ]
+    },
+    {
+      "id": "foto-10x15", "categoria": "fotografia",
+      "nombre": "Foto 10×15 cm",
+      "foto": "foto-10x15cm-p4i",
+      "descripcion": "Una foto clásica en papel fotográfico.",
+      "usd": 1, "vale": "Foto Estándar"
+    },
+    {
+      "id": "carretes", "categoria": "fotografia",
+      "nombre": "Carrete de fotos",
+      "foto": "carrete-de-3-fotos-3dy",
+      "descripcion": "Varias fotos de 5×5 cm en una misma tira, como un carrete de cámara o un fotomatón.",
+      "variantes": [
+        { "nombre": "3 fotos", "usd": 1.2, "vale": "Carrete 3 fotos" },
+        { "nombre": "4 fotos", "usd": 1.5, "antes": 2, "vale": "Carrete 4 fotos", "foto": "4-fotos-de-carrete-5q2" }
+      ]
+    },
+    {
+      "id": "iman", "categoria": "fotografia",
+      "nombre": "Foto en imán",
+      "foto": "foto-en-iman",
+      "descripcion": "Su foto de 4,5×6 cm en un imán para la nevera.",
+      "usd": 2.55, "antes": 3, "vale": "Foto en Imán"
+    },
+
+    {
+      "id": "poster-personalizado", "categoria": "personalizados", "destacado": true,
+      "nombre": "Póster personalizado",
+      "foto": "poster-personalizado-20x25cm-70e",
+      "descripcion": "Una foto, una ilustración… ¡lo que imagine! Lo imprimimos en papel fotográfico.",
+      "variantes": [
+        { "nombre": "15×20 cm", "usd": 1.6, "vale": "Poster S" },
+        { "nombre": "20×25 cm", "usd": 2, "vale": "Poster M",
+          "express": { "usd": 2.8, "vale": "Poster M Express" } },
+        { "nombre": "30×45 cm (XL)", "usd": 4, "vale": "Poster XL", "foto": "poster-30x45cm-personalizado-cil" }
+      ]
+    },
+    {
+      "id": "poster-album", "categoria": "personalizados",
+      "nombre": "Póster de álbum",
+      "foto": "album-poster-personalizado-3my",
+      "descripcion": "La portada y las canciones del álbum de su artista favorito, en un póster.",
+      "campos": [ { "id": "album", "etiqueta": "Álbum y artista", "requerido": true } ],
+      "variantes": [
+        { "nombre": "20×25 cm", "usd": 2.5, "vale": "Album Poster M",
+          "express": { "usd": 3.3, "vale": "Album Poster M Express" } },
+        { "nombre": "30×45 cm (XL)", "usd": 4.05, "antes": 4.5, "vale": "Album Poster XL", "foto": "album-poster-xl" }
+      ]
+    },
+    {
+      "id": "poster-pelicula-serie", "categoria": "personalizados",
+      "nombre": "Póster de película o serie",
+      "foto": "film-poster-zpl",
+      "descripcion": "Díganos el nombre de su película o serie favorita y le preparamos su póster.",
+      "campos": [ { "id": "titulo", "etiqueta": "Película o serie", "requerido": true } ],
+      "variantes": [
+        { "nombre": "20×25 cm", "usd": 2.2, "vale": "Media Poster M",
+          "express": { "usd": 3, "vale": "Media Poster M Express" } },
+        { "nombre": "30×45 cm (XL)", "usd": 3.99, "antes": 4.2, "vale": "Media Poster XL", "foto": "film-poster-xl" }
+      ]
+    },
+    {
+      "id": "noche-estrellada", "categoria": "personalizados",
+      "nombre": "Noche estrellada",
+      "foto": "noche-estrellada-q-yzk",
+      "descripcion": "El mapa del cielo tal como estaba en una fecha y un lugar especiales, con su dedicatoria.",
+      "campos": [
+        { "id": "fecha", "etiqueta": "Fecha especial", "requerido": true, "ayuda": "Ej.: 14/02/2024" },
+        { "id": "lugar", "etiqueta": "Lugar", "requerido": true, "ayuda": "Ej.: La Habana" },
+        { "id": "dedicatoria", "etiqueta": "Dedicatoria (opcional)" }
+      ],
+      "variantes": [
+        { "nombre": "20×25 cm", "usd": 2.5, "vale": "Starmap M" },
+        { "nombre": "30×45 cm (XL)", "usd": 4.05, "antes": 4.5, "vale": "Starmap XL", "foto": "noche-estrellada-xl" }
+      ]
+    },
+    {
+      "id": "spotify", "categoria": "personalizados",
+      "nombre": "Póster de canción estilo Spotify",
+      "foto": "poster-de-spotify-personalizado-20x25cm-5m0",
+      "descripcion": "Su canción favorita con el diseño del reproductor de Spotify: la portada, el minuto exacto y los botones.",
+      "campos": [
+        { "id": "cancion", "etiqueta": "Canción y artista", "requerido": true },
+        { "id": "minuto", "etiqueta": "Minuto exacto (opcional)", "ayuda": "Ej.: 1:23" }
+      ],
+      "variantes": [
+        { "nombre": "15×20 cm", "usd": 2, "vale": "Spotify S", "foto": "poster-de-spotify-personalizado-15x20cm-wij" },
+        { "nombre": "20×25 cm", "usd": 2.79, "antes": 3, "vale": "Spotify M" }
+      ]
+    },
+
+    {
+      "id": "stickers-5", "categoria": "stickers", "destacado": true,
+      "nombre": "Stickers de 5 cm",
+      "foto": "stickers-5cm-stf",
+      "descripcion": "Stickers de 5×5 cm en papel fotográfico autoadhesivo, con las imágenes que usted quiera.",
+      "variantes": [
+        { "nombre": "4 stickers", "usd": 1, "vale": "4 stickers 5cm" },
+        { "nombre": "12 stickers", "usd": 2.79, "antes": 3, "vale": "12 stickers 5cm", "foto": "12-stickers-5cm-dvy" },
+        { "nombre": "20 stickers", "usd": 4.5, "antes": 5, "vale": "20 stickers 5cm", "foto": "20-stickers-de-5cm-27v" }
+      ]
+    },
+    {
+      "id": "stickers-7", "categoria": "stickers",
+      "nombre": "Stickers de 7 cm",
+      "foto": "3-stickers-7cm-p1r",
+      "descripcion": "Stickers de 7×7 cm en papel fotográfico autoadhesivo.",
+      "variantes": [
+        { "nombre": "3 stickers", "usd": 1, "vale": "3 stickers 7cm" },
+        { "nombre": "12 stickers", "usd": 3.52, "antes": 4, "vale": "12 stickers 7cm", "foto": "12-stickers-7cm-wcm" }
+      ]
+    },
+    {
+      "id": "stickers-10", "categoria": "stickers",
+      "nombre": "Stickers de 10 cm",
+      "foto": "2-stickers-10cm-tko",
+      "descripcion": "Stickers grandes de 10×10 cm en papel fotográfico autoadhesivo.",
+      "variantes": [
+        { "nombre": "2 stickers", "usd": 1, "vale": "2 stickers 10cm" },
+        { "nombre": "4 stickers", "usd": 1.8, "antes": 2, "vale": "4 stickers 10cm", "foto": "4-stickers-10cm-phu" }
+      ]
+    },
+    {
+      "id": "nutrition-facts", "categoria": "stickers",
+      "nombre": "Sticker «Nutrition Facts» de su facultad",
+      "foto": "sticker-de-nutrition-facts",
+      "descripcion": "Nuestro diseño de tabla nutricional, con su facultad.",
+      "campos": [ { "id": "facultad", "etiqueta": "Facultad", "requerido": true } ],
+      "usd": 0.8, "vale": "Sticker Nutrition Facts"
+    },
+    {
+      "id": "exceso", "categoria": "stickers",
+      "nombre": "Sticker «Exceso» personalizado",
+      "foto": "exceso-personalizado",
+      "descripcion": "Nuestro sticker de advertencia «Exceso de…», con el texto que usted quiera.",
+      "campos": [ { "id": "texto", "etiqueta": "Texto del sticker", "requerido": true, "ayuda": "Ej.: Exceso de café" } ],
+      "usd": 0.25, "vale": "Sticker Exceso personalizado"
+    },
+
+    {
+      "id": "tarjetas", "categoria": "emprendimientos",
+      "nombre": "10 tarjetas de presentación",
+      "foto": "10-tarjetas-de-presentacion",
+      "descripcion": "10 tarjetas de presentación impresas en cartulina bristol. Si aún no tiene el diseño, se lo hacemos.",
+      "campos": [ { "id": "negocio", "etiqueta": "Nombre del negocio", "requerido": true } ],
+      "usd": 1.5, "vale": "Tarjetas de Presentación (10u)"
+    }
+  ],
+
+  "posters_xl": {
+    "_ayuda": "Pósters de 30×45 cm ya impresos, en stock. Si se acaba uno, ponga \"estado\": \"agotado\".",
+    "usd": 1.8,
+    "vale": "Poster XL de catálogo",
+    "titulos": [
+      { "t": "Solo Leveling", "foto": "solo-leveling-j" },
+      { "t": "Pulp Fiction", "foto": "pulp-fiction-poster" },
+      { "t": "Love, Death & Robots", "foto": "love-death-and-robots" },
+      { "t": "End of Evangelion", "foto": "end-of-evangelion" },
+      { "t": "Hollow Knight", "foto": "hollow-knight-h" },
+      { "t": "Jude Bellingham", "foto": "jude-bellingham" },
+      { "t": "Elemental", "foto": "elemental", "usd": 0.8, "antes": 1.8 },
+      { "t": "Joker", "foto": "joker", "usd": 0.8, "antes": 1.8 },
+      { "t": "Wednesday (Merlina)", "foto": "wednesday-merlina", "usd": 0.8, "antes": 1.8 },
+      { "t": "Bob Esponja", "foto": "bob-esponja-j", "estado": "agotado" },
+      { "t": "The Eras Tour (Taylor Swift)", "foto": "the-eras-tour-taylor-swift" },
+      { "t": "Jujutsu Kaisen", "foto": "jujutsu-kaisen-1" },
+      { "t": "Stranger Things (versión 1)", "foto": "stranger-things-alternativa-1" },
+      { "t": "Stranger Things (versión 2)", "foto": "stranger-things-alternativa-2" },
+      { "t": "American Psycho", "foto": "american-psycho" },
+      { "t": "The Truman Show", "foto": "the-truman-show", "usd": 1, "antes": 1.8 },
+      { "t": "Coraline", "foto": "coraline-4" },
+      { "t": "Scarface", "foto": "scarface" },
+      { "t": "Evangelion", "foto": "evangelion" },
+      { "t": "El viaje de Chihiro (versión 1)", "foto": "el-viaje-de-shihiro-alternativa-1" },
+      { "t": "El viaje de Chihiro (versión 2)", "foto": "el-viaje-de-chihiro-alternativa-2" },
+      { "t": "El castillo ambulante", "foto": "el-castillo-ambulante-howl-s-moving-castle" },
+      { "t": "La princesa Mononoke", "foto": "princess-mononoke" },
+      { "t": "Friends", "foto": "friends-t" },
+      { "t": "Fullmetal Alchemist", "foto": "full-metal-alchemist" },
+      { "t": "Game of Thrones", "foto": "game-of-thrones-1" },
+      { "t": "Cómo entrenar a tu dragón", "foto": "como-entrenar-a-tu-dragon", "estado": "agotado" },
+      { "t": "Kobe Bryant", "foto": "kobe-bryant", "usd": 1, "antes": 1.8 },
+      { "t": "LeBron James", "foto": "lebron-james", "usd": 1, "antes": 1.8 },
+      { "t": "Peaky Blinders", "foto": "peaky-blinders-y", "estado": "agotado" },
+      { "t": "Attack on Titan (Shingeki no Kyojin)", "foto": "shingeki-no-kyojin-attack-on-titan" },
+      { "t": "CR7", "foto": "cr7-2" },
+      { "t": "Chainsaw Man", "foto": "chainsaw-man-h", "estado": "agotado" },
+      { "t": "KPop Demon Hunters", "foto": "kpop-demon-hunters-gxr" }
+    ]
+  }
+}

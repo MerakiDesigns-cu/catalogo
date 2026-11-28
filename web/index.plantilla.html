@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ImpresionA · Catálogo de Meraki Designs</title>
+<meta name="description" content="Polaroids, pósters personalizados, stickers y combos para regalar. Impresión en papel fotográfico en La Habana, con domicilio y recogida. Haga su pedido por WhatsApp.">
+<meta name="theme-color" content="#1a171b">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="__BASE__fuentes/quicksand.woff2" as="font" type="font/woff2" crossorigin>
+<meta property="og:type" content="website">
+<meta property="og:title" content="ImpresionA · Catálogo de Meraki Designs">
+<meta property="og:description" content="Polaroids, pósters personalizados, stickers y combos. Pida por WhatsApp.">
+<meta property="og:image" content="__URL__portada.jpg">
+<meta property="og:url" content="__URL__">
+<style>/*ESTILOS*/</style>
+</head>
+<body>
+<header class="cab">
+  <div class="envoltura">
+    <a class="marca" href="#" aria-label="Inicio">
+      <img src="logo.svg" alt="" width="38" height="38">
+      <span><b>ImpresionA</b><small><span id="estado" class="estado">Abierto</span> · by Meraki Designs</small></span>
+    </a>
+    <button class="boton-icono" id="abrir-buscador" aria-label="Buscar" aria-expanded="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.6-4.6"/></svg>
+    </button>
+    <button class="boton-icono" id="abrir-pedido" aria-label="Ver pedido">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg>
+      <span class="contador oculto" id="contador">0</span>
+    </button>
+  </div>
+  <div class="buscador oculto" id="buscador">
+    <label class="sr" for="busqueda">Buscar en el catálogo</label>
+    <input id="busqueda" type="search" placeholder="Busque polaroids, pósters, stickers…" autocomplete="off">
+  </div>
+</header>
+
+<div class="cinta" id="cinta" aria-label="Avisos"></div>
+
+<main>
+  <section class="portada">
+    <div class="envoltura">
+      <div class="linea"></div>
+      <h1>Sus recuerdos, <span class="n">en papel</span></h1>
+      <p id="lema"></p>
+      <ul class="datos" id="datos"></ul>
+      <div class="acciones">
+        <a class="boton" href="#combos">Ver combos</a>
+        <a class="boton secundario" href="diseno/">¿Busca un diseño?</a>
+      </div>
+      <div id="evento"></div>
+    </div>
+  </section>
+
+  <div class="chips"><nav id="chips" aria-label="Categorías"></nav></div>
+
+  <div class="envoltura" id="catalogo"></div>
+  <div class="envoltura sin-resultados oculto" id="sin-resultados">No encontramos nada con esa búsqueda. Escríbanos por WhatsApp y se lo preparamos.</div>
+
+  <div class="envoltura">
+    <section class="seccion" id="resenas-seccion">
+      <header><div><h2>Lo que dicen <span class="n">nuestros clientes</span></h2><p id="nota-resenas"></p></div></header>
+      <div class="resenas" id="resenas"></div>
+    </section>
+    <a class="otra-pagina" href="diseno/">
+      <span><b>Diseño gráfico</b><span>Logos, identidad visual, flyers y contenido para redes. Conozca Meraki Designs.</span></span>
+      <i aria-hidden="true">→</i>
+    </a>
+  </div>
+</main>
+
+<footer class="pie" id="pie"></footer>
+
+<div class="barra oculto" id="barra"><button id="ver-pedido"><span>Ver pedido</span><span id="barra-texto"></span></button></div>
+<div id="capa"></div>
+
+<script>/*DATOS*/</script>
+<script>/*APP*/</script>
+</body>
+</html>

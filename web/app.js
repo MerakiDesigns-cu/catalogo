@@ -1,0 +1,532 @@
+/* Catálogo ImpresionA: carrito y pedido por WhatsApp. Sin dependencias. */
+(function () {
+  "use strict";
+  var C = window.CAT, N = C.negocio;
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var esc = function (s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  };
+  var cup = function (n) { return n + " CUP"; };
+  var norm = function (s) { return String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase(); };
+  var img = function (f) { return "img/" + f + ".webp"; };
+
+  var P = {}, CATS = {};
+  C.productos.forEach(function (p) { P[p.id] = p; });
+  C.categorias.forEach(function (c) { CATS[c.id] = c; });
+
+  /* ---------- almacenamiento local (puede no estar disponible) ---------- */
+  function leer(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+  function escribir(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* sin almacenamiento */ } }
+
+  var S = leer("impresiona.pedido", null) || {};
+  S.lineas = (S.lineas || []).filter(function (l) { return P[l.id] && P[l.id].v[l.vi]; });
+  S.entrega = S.entrega || (N.domicilio ? "domicilio" : "recogida");
+  var CLIENTE = leer("impresiona.cliente", {});
+  function guardar() { escribir("impresiona.pedido", S); pintarBarra(); }
+
+  /* ---------- precios ---------- */
+  function varianteDe(l) { var v = P[l.id].v[l.vi]; return l.ex && v.ex ? v.ex : v; }
+  function unidad(l) { return varianteDe(l).cup; }
+  function pct(v) { return v.antes ? Math.round((1 - v.cup / v.antes) * 100) : 0; }
+  function nombreLinea(l) {
+    var p = P[l.id], v = p.v[l.vi], t = p.nombre;
+    if (v.n) t += " · " + v.n;
+    if (l.ex) t += " · Express";
+    return t;
+  }
+
+  function calcular() {
+    var total = 0, piezas = 0;
+    var filas = S.lineas.map(function (l) {
+      var importe = unidad(l) * l.q;
+      total += importe; piezas += l.q;
+      return { l: l, importe: importe };
+    });
+    return { filas: filas, total: total, piezas: piezas };
+  }
+
+  /* ---------- horario ---------- */
+  function abierto() {
+    var h = N.horario || {};
+    if (h.modo === "cerrado") return false;
+    if (h.modo !== "rangos") return true;
+    try {
+      var partes = new Intl.DateTimeFormat("en-US", { timeZone: "America/Havana", weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(new Date());
+      var o = {}; partes.forEach(function (p) { o[p.type] = p.value; });
+      var dia = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(o.weekday);
+      var hora = (o.hour === "24" ? "00" : o.hour) + ":" + o.minute;
+      return (h.rangos || []).some(function (r) { return r.dias.indexOf(dia) >= 0 && hora >= r.desde && hora < r.hasta; });
+    } catch (e) { return true; }
+  }
+
+  /* ---------- portada, categorías y tarjetas ---------- */
+  function precioHTML(v, desde) {
+    return '<div class="precio">' + (desde ? "<small>desde</small>" : "") + "<b>" + cup(v.cup) + "</b>" +
+      (v.antes ? "<s>" + cup(v.antes) + "</s>" : "") + "</div>";
+  }
+  function masBarato(p) {
+    return p.v.reduce(function (a, b) { return b.cup < a.cup ? b : a; });
+  }
+  function tarjeta(p) {
+    var v = masBarato(p), ofertas = p.v.some(function (x) { return x.antes; });
+    var pild = p.agotado ? '<span class="pildora gris">Agotado</span>'
+      : pct(v) ? '<span class="pildora">Ahorra ' + pct(v) + " %</span>"
+      : ofertas ? '<span class="pildora">Oferta</span>' : "";
+    return '<a class="tarjeta' + (p.agotado ? " agotado" : "") + '" href="#' + p.id + '" data-buscar="' +
+      esc(norm(p.nombre + " " + p.desc + " " + CATS[p.cat].nombre)) + '">' +
+      '<img class="foto" src="' + img(p.foto) + '" alt="" loading="lazy" decoding="async" width="480" height="480">' + pild +
+      '<div class="info"><h3>' + esc(p.nombre) + "</h3>" + precioHTML(v, p.v.length > 1) + "</div>" +
+      (p.agotado ? "" : '<span class="mas" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1a171b" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>') +
+      "</a>";
+  }
+
+  function pintarInicio() {
+    var mensajes = (N.cintillo || []).map(esc);
+    if (mensajes.length) {
+      var una = mensajes.map(function (m) { return "<span>" + m + "</span>"; }).join("");
+      $("#cinta").innerHTML = "<div>" + una + una + una + una + "</div>";
+    } else $("#cinta").remove();
+
+    var est = $("#estado"), ab = abierto();
+    est.textContent = ab ? "Abierto" : "Cerrado";
+    est.classList.toggle("cerrado", !ab);
+    $("#lema").textContent = N.lema;
+    var r = C.resenas;
+    var datos = ['<li class="estrellas"><span class="est">★</span> ' + String(r.nota.toFixed(1)).replace(".", ",") + " · " + r.total + " reseñas</li>"];
+    if (N.domicilio) datos.push("<li>Domicilio en La Habana</li>");
+    if (N.recogida) datos.push("<li>Recogida en " + esc(N.lugar.split(",")[0]) + "</li>");
+    datos.push("<li>Express el mismo día</li>");
+    $("#datos").innerHTML = datos.join("");
+    if (C.evento) {
+      $("#evento").innerHTML = '<p class="aviso-evento"><b class="n">' + esc(C.evento.titulo) + "</b> · " +
+        esc(C.evento.fecha) + "<br>" + esc(C.evento.texto) + "</p>";
+    }
+
+    var chips = [], secciones = [];
+    C.categorias.forEach(function (c) {
+      var ps = C.productos.filter(function (p) { return p.cat === c.id; });
+      if (!ps.length) return;
+      ps.sort(function (a, b) { return (a.agotado ? 1 : 0) - (b.agotado ? 1 : 0); });
+      chips.push('<a href="#' + c.id + '">' + esc(c.nombre) + "</a>");
+      var extra = c.id === "posters-xl"
+        ? '<a class="tarjeta encargo" href="#poster-pelicula-serie/1" data-buscar="' + esc(norm("encargo poster xl pelicula serie anime")) + '">' +
+          "<h3>¿No está su serie o película?</h3><p>Se lo hacemos por encargo en 30×45 cm.</p>" +
+          '<span class="boton" style="min-height:40px;padding:0 16px">Pedir por encargo</span></a>'
+        : "";
+      secciones.push('<section class="seccion" id="' + c.id + '"><header>' +
+        '<img class="banner" src="' + img(c.banner) + '" alt="" loading="lazy" decoding="async" width="480" height="360">' +
+        "<div><h2>" + esc(c.nombre) + "</h2><p>" + esc(c.texto) + "</p></div></header>" +
+        '<div class="rejilla">' + ps.map(tarjeta).join("") + extra + "</div></section>");
+    });
+    $("#chips").innerHTML = chips.join("");
+    $("#catalogo").innerHTML = secciones.join("");
+
+    $("#nota-resenas").textContent = "★ " + String(r.nota.toFixed(1)).replace(".", ",") + " de media en " + r.total + " reseñas";
+    $("#resenas").innerHTML = r.destacadas.filter(function (x) { return x.estrellas >= 4; }).map(function (x) {
+      return '<figure class="resena"><span class="est" aria-label="' + x.estrellas + ' estrellas">' + "★★★★★".slice(0, x.estrellas) +
+        "</span><blockquote>«" + esc(x.texto) + "»</blockquote><figcaption>" + esc(x.nombre) + "</figcaption></figure>";
+    }).join("");
+
+    var wa = "https://api.whatsapp.com/send?phone=" + N.whatsapp;
+    $("#pie").innerHTML = '<div class="envoltura"><h2>Meraki <span class="n">Designs</span></h2><ul>' +
+      '<li>WhatsApp: <a href="' + wa + '">+' + N.whatsapp.replace(/^53/, "53 ") + "</a></li>" +
+      '<li>Instagram: <a href="https://instagram.com/' + esc(N.instagram) + '">@' + esc(N.instagram) + "</a></li>" +
+      '<li>Correo: <a href="mailto:' + esc(N.email) + '">' + esc(N.email) + "</a></li>" +
+      "<li>" + esc(N.lugar) + " · Domicilio y recogida</li>" +
+      "<li>Pago: la mitad por transferencia al confirmar y la otra mitad al recibir.</li></ul>" +
+      (N.grupo_whatsapp ? '<a class="boton" href="' + esc(N.grupo_whatsapp) + '">Únase a nuestro grupo de ofertas</a>' : "") +
+      '<p style="margin-top:22px"><a href="diseno/">Diseño gráfico de Meraki Designs →</a></p>' +
+      "<small>© " + new Date().getFullYear() + " Meraki Designs · ImpresionA, un servicio de Meraki Designs</small></div>";
+
+    // chip activo según la sección visible
+    if ("IntersectionObserver" in window) {
+      var io = new IntersectionObserver(function (es) {
+        es.forEach(function (e) {
+          if (!e.isIntersecting) return;
+          $$("#chips a").forEach(function (a) {
+            var act = a.getAttribute("href") === "#" + e.target.id;
+            a.classList.toggle("activa", act);
+            if (act && a.scrollIntoView && document.documentElement.scrollTop > 200) {
+              a.parentNode.scrollTo({ left: a.offsetLeft - 16, behavior: "smooth" });
+            }
+          });
+        });
+      }, { rootMargin: "-130px 0px -60% 0px" });
+      $$(".seccion[id]").forEach(function (s) { if (CATS[s.id]) io.observe(s); });
+    }
+  }
+
+  /* ---------- búsqueda ---------- */
+  function buscar(q) {
+    q = norm(q.trim());
+    var hay = false;
+    $$(".seccion[id]").forEach(function (s) {
+      if (!CATS[s.id]) return;
+      var vis = 0;
+      $$(".tarjeta", s).forEach(function (t) {
+        var ok = !q || q.split(/\s+/).every(function (w) { return t.getAttribute("data-buscar").indexOf(w) >= 0; });
+        t.classList.toggle("oculto", !ok);
+        if (ok) vis++;
+      });
+      s.classList.toggle("oculto", !vis);
+      if (vis) hay = true;
+    });
+    $("#sin-resultados").classList.toggle("oculto", hay);
+    $(".portada").classList.toggle("oculto", !!q);
+    $("#resenas-seccion").classList.toggle("oculto", !!q);
+  }
+
+  /* ---------- hojas ---------- */
+  var abiertaPorNosotros = false;
+  function abrirHoja(html, titulo) {
+    var capa = $("#capa");
+    capa.innerHTML = '<div class="velo"></div><div class="hoja" role="dialog" aria-modal="true" aria-label="' + esc(titulo) + '">' +
+      '<header><h2>' + esc(titulo) + '</h2><button class="boton-icono" data-cerrar aria-label="Cerrar">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>' +
+      html + "</div>";
+    document.body.style.overflow = "hidden";
+    var b = $("[data-cerrar]", capa);
+    b.addEventListener("click", cerrar);
+    $(".velo", capa).addEventListener("click", cerrar);
+    setTimeout(function () { b.focus({ preventScroll: true }); }, 30);
+  }
+  function quitarHoja() { $("#capa").innerHTML = ""; document.body.style.overflow = ""; pintarBarra(); }
+  function cerrar() {
+    if (abiertaPorNosotros) { abiertaPorNosotros = false; history.back(); }
+    else { history.replaceState(null, "", location.pathname + location.search); quitarHoja(); }
+  }
+  function ir(hash) { abiertaPorNosotros = true; location.hash = hash; }
+
+  function aviso(t) {
+    var a = document.createElement("div");
+    a.className = "aviso-flotante"; a.setAttribute("role", "status"); a.textContent = t;
+    document.body.appendChild(a);
+    setTimeout(function () { a.remove(); }, 2600);
+  }
+
+  /* ---------- ficha de producto ---------- */
+  var NECESITA_FOTOS = ["fotografia", "poster-personalizado", "stickers-5", "stickers-7", "stickers-10", "polaroids", "carretes", "iman", "foto-10x15"];
+  function pideFotos(p) {
+    if (NECESITA_FOTOS.indexOf(p.cat) >= 0 || NECESITA_FOTOS.indexOf(p.id) >= 0) return true;
+    return (p.contiene || []).some(function (c) { return NECESITA_FOTOS.indexOf(c.id) >= 0; });
+  }
+
+  function abrirProducto(id, vi, editar) {
+    var p = P[id];
+    if (!p) return false;
+    var linea = editar ? S.lineas.filter(function (l) { return l.k === editar; })[0] : null;
+    var st = {
+      vi: linea ? linea.vi : Math.min(vi || 0, p.v.length - 1),
+      ex: linea ? !!linea.ex : false,
+      q: linea ? linea.q : 1,
+      datos: linea ? linea.datos : []
+    };
+    var valor = function (fid) { var d = st.datos.filter(function (x) { return x.id === fid; })[0]; return d ? d.v : ""; };
+
+    var opciones = p.v.length > 1 ? '<fieldset class="grupo"><legend>Elija una opción</legend><div class="opciones">' +
+      p.v.map(function (v, i) {
+        return '<label><input type="radio" name="vi" value="' + i + '"' + (i === st.vi ? " checked" : "") + "><span>" + esc(v.n) +
+          "<small>" + cup(v.cup) + "</small></span></label>";
+      }).join("") + "</div></fieldset>" : "";
+    var campos = (p.campos || []).map(function (f) {
+      return '<label class="campo" data-campo="' + esc(f.id) + '"><span>' + esc(f.etiqueta) + (f.requerido ? "" : "") + "</span>" +
+        '<input name="' + esc(f.id) + '" value="' + esc(valor(f.id)) + '" placeholder="' + esc(f.ayuda || "") + '"' + (f.requerido ? " required" : "") + ' maxlength="160">' +
+        "</label>";
+    }).join("");
+    var html = '<div class="cuerpo"><img class="ficha-foto" id="ficha-foto" src="' + img(p.v[st.vi].foto || p.foto) + '" alt="' + esc(p.nombre) + '" width="480" height="480">' +
+      '<div class="ficha"><div><h3>' + esc(p.nombre) + '</h3><div id="ficha-precio"></div></div>' +
+      (p.desc ? '<p class="desc">' + esc(p.desc) + "</p>" : "") + opciones +
+      '<div id="ficha-express"></div>' + campos +
+      (p.campos && p.campos.length ? '<p class="nota">¿Quiere otro con datos distintos? Añádalo de nuevo con los otros datos.</p>' : "") +
+      (pideFotos(p) ? '<p class="nota">📸 Las fotos o imágenes se envían por WhatsApp después de hacer el pedido.</p>' : "") +
+      '<button class="compartir" id="compartir">Compartir este producto</button>' +
+      "</div></div>" +
+      '<div class="pie-hoja"><div class="fila-accion">' +
+      '<div class="cantidad"><button type="button" data-q="-1" aria-label="Quitar uno">−</button><output id="q">' + st.q + '</output><button type="button" data-q="1" aria-label="Añadir uno">+</button></div>' +
+      '<button class="boton" id="anadir"' + (p.agotado ? " disabled" : "") + "></button></div></div>";
+    abrirHoja(html, CATS[p.cat].nombre);
+
+    function actualizar() {
+      var v = p.v[st.vi], ve = st.ex && v.ex ? v.ex : v;
+      var desc = pct(ve);
+      $("#ficha-precio").innerHTML = precioHTML(ve) + (desc ? '<span class="pildora" style="position:static;display:inline-block;margin-top:6px">Ahorra ' + desc + " %</span>" : "");
+      $("#ficha-foto").src = img(v.foto || p.foto);
+      $("#ficha-express").innerHTML = v.ex ? '<label class="interruptor"><input type="checkbox" id="express"' + (st.ex ? " checked" : "") + ">" +
+        "<span><b>Express: listo el mismo día</b><small>+" + cup(v.ex.cup - v.cup) + " · se prepara el mismo día en que se confirma</small></span></label>" : "";
+      if (!v.ex) st.ex = false;
+      var ex = $("#express");
+      if (ex) ex.addEventListener("change", function () { st.ex = ex.checked; actualizar(); });
+      $("#q").textContent = st.q;
+      $("#anadir").textContent = p.agotado ? "Agotado" : (linea ? "Guardar cambios · " : "Añadir al pedido · ") + cup(ve.cup * st.q);
+    }
+    actualizar();
+
+    $$('input[name="vi"]').forEach(function (r) { r.addEventListener("change", function () { st.vi = +r.value; actualizar(); }); });
+    $$("[data-q]").forEach(function (b) {
+      b.addEventListener("click", function () { st.q = Math.max(1, Math.min(99, st.q + (+b.getAttribute("data-q")))); actualizar(); });
+    });
+    $("#compartir").addEventListener("click", function () {
+      var url = location.href.split("#")[0] + "#" + p.id + (st.vi ? "/" + st.vi : "");
+      if (navigator.share) navigator.share({ title: p.nombre, text: p.nombre + " · ImpresionA", url: url }).catch(function () {});
+      else if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { aviso("Enlace copiado"); });
+      else prompt("Copie este enlace:", url);
+    });
+    $("#anadir").addEventListener("click", function () {
+      var datos = [], falta = null;
+      (p.campos || []).forEach(function (f) {
+        var inp = $('input[name="' + f.id + '"]'), v = inp.value.trim();
+        inp.closest(".campo").classList.toggle("error", !!(f.requerido && !v));
+        if (f.requerido && !v && !falta) falta = inp;
+        if (v) datos.push({ id: f.id, et: f.etiqueta.replace(/\s*\(opcional\)/i, ""), v: v });
+      });
+      if (falta) { falta.focus(); aviso("Complete: " + falta.closest(".campo").querySelector("span").textContent); return; }
+      var k = [p.id, st.vi, st.ex ? 1 : 0, JSON.stringify(datos)].join("|");
+      if (linea) S.lineas = S.lineas.filter(function (l) { return l !== linea; });
+      var igual = S.lineas.filter(function (l) { return l.k === k; })[0];
+      if (igual) igual.q = Math.min(99, igual.q + st.q);
+      else S.lineas.push({ k: k, id: p.id, vi: st.vi, ex: st.ex && !!p.v[st.vi].ex, q: st.q, datos: datos });
+      S.enviado = false;
+      guardar();
+      if (linea) { quitarHoja(); abrirPedido(); }
+      else { cerrar(); aviso("Añadido al pedido ✓"); }
+    });
+    return true;
+  }
+
+  /* ---------- combo sugerido ---------- */
+  function comboSugerido() {
+    var mejor = null;
+    C.productos.forEach(function (combo) {
+      if (!combo.contiene || combo.agotado) return;
+      var coste = 0, ok = combo.contiene.every(function (c) {
+        var n = 0;
+        S.lineas.forEach(function (l) { if (l.id === c.id && l.vi === c.variante && !l.ex) n += l.q; });
+        var comp = P[c.id];
+        if (!comp || !comp.v[c.variante]) return false;
+        coste += comp.v[c.variante].cup * c.n;
+        return n >= c.n;
+      });
+      var ahorro = coste - combo.v[0].cup;
+      if (ok && ahorro > 0 && (!mejor || ahorro > mejor.ahorro)) mejor = { combo: combo, ahorro: ahorro };
+    });
+    return mejor;
+  }
+  function cambiarPorCombo(combo) {
+    var quitados = [];
+    combo.contiene.forEach(function (c) {
+      var resta = c.n;
+      S.lineas.forEach(function (l) {
+        if (!resta || l.id !== c.id || l.vi !== c.variante || l.ex) return;
+        var t = Math.min(resta, l.q);
+        l.q -= t; resta -= t;
+        for (var i = 0; i < t; i++) quitados = quitados.concat(l.datos);
+      });
+    });
+    S.lineas = S.lineas.filter(function (l) { return l.q > 0; });
+    var usados = [], datos = [];
+    (combo.campos || []).forEach(function (f) {
+      for (var i = 0; i < quitados.length; i++) {
+        var d = quitados[i];
+        if (usados.indexOf(i) < 0 && (d.id === f.id || f.id.indexOf(d.id) === 0)) {
+          usados.push(i); datos.push({ id: f.id, et: f.etiqueta.replace(/\s*\(opcional\)/i, ""), v: d.v }); return;
+        }
+      }
+    });
+    quitados.forEach(function (d, i) { if (usados.indexOf(i) < 0) datos.push(d); });
+    var k = [combo.id, 0, 0, JSON.stringify(datos)].join("|");
+    S.lineas.push({ k: k, id: combo.id, vi: 0, ex: false, q: 1, datos: datos });
+    guardar();
+  }
+  function faltanDatos(l) {
+    return (P[l.id].campos || []).filter(function (f) {
+      return f.requerido && !l.datos.some(function (d) { return d.id === f.id && d.v; });
+    });
+  }
+
+  /* ---------- pedido ---------- */
+  function abrirPedido() {
+    abrirHoja('<div class="cuerpo"><div class="ficha" id="pedido"></div></div><div class="pie-hoja" id="pedido-pie"></div>', "Su pedido");
+    pintarPedido();
+  }
+
+  function pintarPedido() {
+    var cont = $("#pedido"), pie = $("#pedido-pie");
+    if (!cont) return;
+    if (!S.lineas.length) {
+      cont.innerHTML = '<div class="vacio"><b>Su pedido está vacío</b>Añada productos desde el catálogo.</div>';
+      pie.innerHTML = '<button class="boton ancho" data-cerrar-pedido>Ver el catálogo</button>';
+      $("[data-cerrar-pedido]").addEventListener("click", cerrar);
+      return;
+    }
+    var t = calcular(), sug = comboSugerido();
+    var lineas = t.filas.map(function (f) {
+      var l = f.l, p = P[l.id], v = p.v[l.vi], falta = faltanDatos(l);
+      var detalle = l.datos.map(function (d) { return esc(d.et) + ": " + esc(d.v); }).join(" · ");
+      return '<li class="linea-pedido" data-k="' + esc(l.k) + '"><img src="' + img(v.foto || p.foto) + '" alt="" loading="lazy" width="64" height="64">' +
+        "<div><h4>" + esc(nombreLinea(l)) + "</h4>" +
+        "<p>" + cup(unidad(l)) + " c/u" + (detalle ? " · " + detalle : "") + "</p>" +
+        (falta.length ? '<p style="color:#b42318">Faltan datos: ' + esc(falta.map(function (x) { return x.etiqueta; }).join(", ")) + "</p>" : "") +
+        '<div class="abajo"><div class="cantidad"><button data-mas="-1" aria-label="Quitar uno">−</button><output>' + l.q + '</output><button data-mas="1" aria-label="Añadir uno">+</button></div>' +
+        "<span><b>" + cup(f.importe) + "</b></span></div>" +
+        '<button class="quitar" data-editar>' + (falta.length ? "Completar datos" : "Editar") + '</button> <button class="quitar" data-quitar>Quitar</button>' +
+        "</div></li>";
+    }).join("");
+
+    var entregas = (N.domicilio ? '<label><input type="radio" name="entrega" value="domicilio"' + (S.entrega === "domicilio" ? " checked" : "") + "><span>Domicilio<small>Envío aparte, se confirma después</small></span></label>" : "") +
+      (N.recogida ? '<label><input type="radio" name="entrega" value="recogida"' + (S.entrega === "recogida" ? " checked" : "") + "><span>Recogida<small>En " + esc(N.lugar.split(",")[0]) + ", sin coste</small></span></label>" : "");
+    var dom = S.entrega === "domicilio";
+
+    cont.innerHTML = '<ul class="lineas">' + lineas + "</ul>" +
+      (sug ? '<div class="sugerencia"><span>💡 Si lo pide como combo <b>«' + esc(sug.combo.nombre) + "»</b> ahorra <b>" + cup(sug.ahorro) + "</b>.</span>" +
+        '<button class="boton" id="usar-combo">Cambiar al combo</button></div>' : "") +
+      '<fieldset class="grupo"><legend>Entrega</legend><div class="opciones">' + entregas + "</div></fieldset>" +
+      '<label class="campo"><span>Su nombre</span><input id="c-nombre" autocomplete="name" value="' + esc(CLIENTE.nombre || "") + '" maxlength="60"></label>' +
+      '<label class="campo"><span>Su teléfono</span><input id="c-tel" type="tel" inputmode="tel" autocomplete="tel" value="' + esc(CLIENTE.tel || "") + '" maxlength="20"></label>' +
+      (dom ? '<label class="campo"><span>Dirección de entrega</span><textarea id="c-dir" autocomplete="street-address" maxlength="200" placeholder="Calle, número, entre calles, municipio">' + esc(CLIENTE.dir || "") + "</textarea></label>" : "") +
+      '<label class="campo"><span>¿Para cuándo lo necesita? (opcional)</span><input id="c-cuando" maxlength="60" placeholder="Ej.: el sábado 14" value="' + esc(S.cuando || "") + '"></label>' +
+      '<label class="campo"><span>Nota (opcional)</span><textarea id="c-nota" maxlength="300">' + esc(S.nota || "") + "</textarea></label>" +
+      '<div class="totales"><div><span>Productos (' + t.piezas + ")</span><span>" + cup(t.total) + "</span></div>" +
+      "<div><span>" + (dom ? "Envío" : "Recogida") + "</span><span>" + (dom ? "a confirmar" : "sin coste") + "</span></div>" +
+      '<div class="total"><span>Total</span><span>' + cup(t.total) + "</span></div></div>" +
+      '<ul class="avisos"><li>Plazo: de 2 a 4 días. Express: el mismo día en que se confirma.</li>' +
+      "<li>Antes de imprimir le enviamos una vista previa para su aprobación.</li>" +
+      "<li>Pago: la mitad por transferencia al aprobar la vista previa y la otra mitad al recibir.</li>" +
+      (dom ? "<li>El envío se cobra aparte según la distancia; se lo confirmamos antes de salir.</li>" : "") + "</ul>" +
+      (S.enviado ? '<div class="enviado"><b>¿Ya nos envió el pedido por WhatsApp?</b><span>Le responderemos enseguida. Si ya está enviado, puede vaciar el pedido.</span><button class="boton" id="vaciar">Vaciar el pedido</button></div>' : "");
+
+    pie.innerHTML = '<button class="boton ancho" id="enviar">Enviar pedido por WhatsApp · ' + cup(t.total) + "</button>";
+
+    $$(".linea-pedido").forEach(function (li) {
+      var l = S.lineas.filter(function (x) { return x.k === li.getAttribute("data-k"); })[0];
+      $$("[data-mas]", li).forEach(function (b) {
+        b.addEventListener("click", function () {
+          l.q += +b.getAttribute("data-mas");
+          if (l.q < 1) S.lineas = S.lineas.filter(function (x) { return x !== l; });
+          S.enviado = false; guardar(); pintarPedido();
+        });
+      });
+      $("[data-quitar]", li).addEventListener("click", function () {
+        S.lineas = S.lineas.filter(function (x) { return x !== l; }); S.enviado = false; guardar(); pintarPedido();
+      });
+      $("[data-editar]", li).addEventListener("click", function () {
+        quitarHoja(); abrirProducto(l.id, l.vi, l.k);
+      });
+    });
+    if (sug) $("#usar-combo").addEventListener("click", function () { cambiarPorCombo(sug.combo); pintarPedido(); aviso("Cambiado al combo ✓"); });
+    $$('input[name="entrega"]').forEach(function (r) {
+      r.addEventListener("change", function () { recordar(); S.entrega = r.value; guardar(); pintarPedido(); });
+    });
+    ["#c-nombre", "#c-tel", "#c-dir", "#c-cuando", "#c-nota"].forEach(function (s) {
+      var e = $(s); if (e) e.addEventListener("input", recordar);
+    });
+    if ($("#vaciar")) $("#vaciar").addEventListener("click", function () {
+      S = { lineas: [], entrega: S.entrega }; guardar(); cerrar(); aviso("Pedido vaciado");
+    });
+    $("#enviar").addEventListener("click", enviar);
+  }
+
+  function recordar() {
+    var v = function (s) { var e = $(s); return e ? e.value.trim() : null; };
+    if (v("#c-nombre") !== null) CLIENTE.nombre = v("#c-nombre");
+    if (v("#c-tel") !== null) CLIENTE.tel = v("#c-tel");
+    if (v("#c-dir") !== null) CLIENTE.dir = v("#c-dir");
+    S.cuando = v("#c-cuando") || ""; S.nota = v("#c-nota") || "";
+    escribir("impresiona.cliente", CLIENTE); escribir("impresiona.pedido", S);
+  }
+
+  function numeroPedido() {
+    var d = new Date(), az = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", s = "";
+    for (var i = 0; i < 5; i++) s += az[Math.floor(Math.random() * az.length)];
+    var p = function (n) { return (n < 10 ? "0" : "") + n; };
+    return "MD" + String(d.getFullYear()).slice(2) + p(d.getMonth() + 1) + p(d.getDate()) + "-" + s;
+  }
+
+  function enviar() {
+    recordar();
+    var falta = null;
+    [["#c-nombre", "su nombre"], ["#c-tel", "su teléfono"], ["#c-dir", "la dirección de entrega"]].forEach(function (c) {
+      var e = $(c[0]);
+      if (!e) return;
+      var mal = !e.value.trim() || (c[0] === "#c-tel" && e.value.replace(/\D/g, "").length < 8);
+      e.closest(".campo").classList.toggle("error", mal);
+      if (mal && !falta) falta = [e, c[1]];
+    });
+    if (falta) { falta[0].focus(); aviso("Escriba " + falta[1]); return; }
+    var incompleta = S.lineas.filter(function (l) { return faltanDatos(l).length; })[0];
+    if (incompleta) { aviso("Complete los datos de «" + P[incompleta.id].nombre + "»"); return; }
+
+    var t = calcular();
+    if (!S.numero || !S.enviado) S.numero = numeroPedido();
+    var m = ["Holaa, quiero hacer este pedido desde el catálogo 🧾 " + S.numero, "", "Entonces sería:"];
+    t.filas.forEach(function (f) {
+      var v = varianteDe(f.l);
+      m.push(f.importe + " - " + (f.l.q > 1 ? f.l.q + " x " : "") + v.vale);
+    });
+    m.push("=", String(t.total), "");
+    if (S.entrega === "domicilio") {
+      m.push("🚚 Entrega: a domicilio (el envío se cobra aparte)");
+      m.push("📍Dirección: " + CLIENTE.dir.replace(/\s*\n\s*/g, ", "));
+    } else {
+      m.push("🚚 Entrega: recogida en el local");
+      m.push("📍Dirección: recogida en el local");
+    }
+    m.push("👤 Nombre: " + CLIENTE.nombre);
+    m.push("📱: " + CLIENTE.tel);
+    if (S.cuando) m.push("🗓️ Lo necesito para: " + S.cuando);
+    var detalles = S.lineas.filter(function (l) { return l.datos.length; }).map(function (l) {
+      return "• " + nombreLinea(l) + ": " + l.datos.map(function (d) { return d.et + ": " + d.v; }).join("; ");
+    });
+    if (detalles.length) m.push("📝 Detalles:", detalles.join("\n"));
+    if (S.nota) m.push("💬 Nota: " + S.nota.replace(/\s*\n\s*/g, " "));
+    var url = "https://api.whatsapp.com/send?phone=" + N.whatsapp + "&text=" + encodeURIComponent(m.join("\n"));
+    S.enviado = true; guardar();
+    pintarPedido();
+    location.href = url;
+  }
+
+  /* ---------- barra inferior ---------- */
+  function pintarBarra() {
+    var t = calcular(), hay = t.piezas > 0;
+    $("#barra").classList.toggle("oculto", !hay || !!$("#capa .hoja"));
+    $("#contador").classList.toggle("oculto", !hay);
+    $("#contador").textContent = t.piezas;
+    $("#barra-texto").textContent = t.piezas + (t.piezas === 1 ? " producto · " : " productos · ") + cup(t.total);
+  }
+
+  /* ---------- rutas ---------- */
+  function ruta() {
+    var h = decodeURIComponent(location.hash.slice(1));
+    if (!h || CATS[h]) { quitarHoja(); pintarBarra(); return; }
+    if (h === "pedido") { abrirPedido(); pintarBarra(); return; }
+    var partes = h.split("/");
+    if (!abrirProducto(partes[0], +(partes[1] || 0))) quitarHoja();
+    pintarBarra();
+  }
+
+  pintarInicio();
+  window.addEventListener("hashchange", ruta);
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest('a[href^="#"]');
+    if (!a) return;
+    var h = a.getAttribute("href").slice(1);
+    if (h && !CATS[h]) { e.preventDefault(); ir(h); }
+  });
+  $("#abrir-pedido").addEventListener("click", function () { ir("pedido"); });
+  $("#ver-pedido").addEventListener("click", function () { ir("pedido"); });
+  $("#abrir-buscador").addEventListener("click", function () {
+    var b = $("#buscador"), abierto = b.classList.toggle("oculto") === false;
+    this.setAttribute("aria-expanded", abierto);
+    if (abierto) $("#busqueda").focus(); else { $("#busqueda").value = ""; buscar(""); }
+  });
+  $("#busqueda").addEventListener("input", function () { buscar(this.value); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && $("#capa .hoja")) cerrar(); });
+  ruta();
+  pintarBarra();
+
+  if ("serviceWorker" in navigator && location.protocol === "https:") {
+    window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
+  }
+})();

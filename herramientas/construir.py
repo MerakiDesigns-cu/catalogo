@@ -1,0 +1,190 @@
+"""Construye la web del catálogo en _site/ a partir de datos/catalogo.json y web/.
+
+Uso:
+  python herramientas/construir.py            usa la tasa guardada en datos/tasa.json
+  python herramientas/construir.py --eltoque  antes busca la tasa más reciente de elTOQUE
+
+Precios: el catálogo está en USD; la web solo muestra CUP = USD × tasa, redondeado
+siempre hacia arriba a la decena (3256 → 3260). La tasa es la informal de elTOQUE,
+leída de la vista pública de su canal de Telegram (igual que contabilidad/vales.py).
+Si elTOQUE no responde, se queda la última tasa guardada (y si no hay, tasa_respaldo).
+Los archivos publicados no contienen precios en USD ni la tasa.
+"""
+import hashlib, html, json, math, re, shutil, sys, unicodedata
+import urllib.error, urllib.request
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parent.parent
+DATOS, WEB, SALIDA = RAIZ / "datos", RAIZ / "web", RAIZ / "_site"
+CANAL = "https://t.me/s/eltoquecom"
+
+
+def tasa_eltoque(max_paginas=6):
+    """(fecha "YYYY-MM-DD", tasa) de la publicación de tasas informales más reciente, o None."""
+    antes, vistas = None, {}
+    for _ in range(max_paginas):
+        url = CANAL + (f"?before={antes}" if antes else "")
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                pagina = r.read().decode("utf-8", "replace")
+        except (urllib.error.URLError, TimeoutError) as e:
+            print(f"AVISO: no pude leer el canal de elTOQUE: {e}")
+            return None
+        for b in re.split(r'class="tgme_widget_message_wrap', pagina):
+            texto = re.sub(r"<[^>]+>", " ", html.unescape(re.sub(r"<br\s*/?>", "\n", b)))
+            if "tasas de mercado informal" not in texto.lower():
+                continue
+            mf = re.search(r"Fecha:\s*(\d{1,2})/(\d{1,2})/(\d{4})", texto)
+            mu = re.search(r"USD:\s*([\d.,]+)\s*CUP", texto)
+            if mf and mu:
+                d = f"{mf.group(3)}-{int(mf.group(2)):02d}-{int(mf.group(1)):02d}"
+                vistas.setdefault(d, float(mu.group(1).replace(",", "")))
+        if vistas:
+            d = max(vistas)
+            return d, vistas[d]
+        ids = [int(x) for x in re.findall(r'data-post="eltoquecom/(\d+)"', pagina)]
+        if not ids:
+            break
+        antes = min(ids)
+    print("AVISO: no encontré la publicación de tasas en el canal de elTOQUE")
+    return None
+
+
+def a_cup(usd, tasa):
+    if usd is None:
+        return None
+    return int(math.ceil(round(usd * tasa, 6) / 10) * 10)
+
+
+def slug(s):
+    s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode().lower()
+    return re.sub(r"[^a-z0-9]+", "-", s).strip("-")
+
+
+def variante(v, tasa):
+    cup = a_cup(v["usd"], tasa)
+    antes = a_cup(v.get("antes"), tasa)
+    out = {"n": v.get("nombre"), "cup": cup, "vale": v["vale"]}
+    if antes and antes > cup:
+        out["antes"] = antes
+    if v.get("foto"):
+        out["foto"] = v["foto"]
+    if v.get("express"):
+        out["ex"] = variante({**v["express"], "nombre": None}, tasa)
+    return out
+
+
+def datos_publicos(c, tasa):
+    productos = []
+    for p in c["productos"]:
+        estado = p.get("estado", "activo")
+        if estado == "oculto":
+            continue
+        variantes = p.get("variantes") or [{k: p[k] for k in ("usd", "antes", "vale", "express") if k in p}]
+        q = {
+            "id": p["id"], "cat": p["categoria"], "nombre": p["nombre"], "foto": p["foto"],
+            "desc": p.get("descripcion", ""), "v": [variante(v, tasa) for v in variantes],
+        }
+        if estado == "agotado":
+            q["agotado"] = True
+        for k_in, k_out in (("destacado", "dest"), ("campos", "campos"), ("contiene", "contiene")):
+            if p.get(k_in):
+                q[k_out] = p[k_in]
+        productos.append(q)
+
+    xl = c["posters_xl"]
+    for t in xl["titulos"]:
+        estado = t.get("estado", "activo")
+        if estado == "oculto":
+            continue
+        q = {
+            "id": "xl-" + slug(t["t"]), "cat": "posters-xl", "nombre": t["t"], "foto": t["foto"],
+            "desc": "Póster de 30×45 cm ya impreso y listo para llevar.",
+            "v": [variante({"usd": t.get("usd", xl["usd"]), "antes": t.get("antes"),
+                            "vale": f'{xl["vale"]}: {t["t"]}'}, tasa)],
+        }
+        if estado == "agotado":
+            q["agotado"] = True
+        productos.append(q)
+
+    n = c["negocio"]
+    d = c["diseno_usd"]
+    return {
+        "negocio": {k: n[k] for k in ("nombre", "submarca", "lema", "lugar", "whatsapp", "instagram",
+                                       "email", "grupo_whatsapp", "horario", "domicilio", "recogida", "cintillo")},
+        "evento": n["evento"] if n.get("evento", {}).get("activo") else None,
+        "categorias": c["categorias"],
+        "productos": productos,
+        "resenas": c["resenas"],
+        # el rango de diseño se redondea a la centena: es orientativo
+        "diseno": {"desde": int(math.ceil(d["desde"] * tasa / 100) * 100),
+                   "hasta": int(math.ceil(d["hasta"] * tasa / 100) * 100)},
+    }
+
+
+def incrustar(plantilla, css, js, datos):
+    datos_js = "window.CAT=" + json.dumps(datos, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/") + ";"
+    return (plantilla.replace("/*ESTILOS*/", css)
+                     .replace("/*DATOS*/", datos_js)
+                     .replace("/*APP*/", js.replace("</script", "<\\/script")))
+
+
+def compactar_css(css):
+    css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    css = re.sub(r"\s*\n\s*", "\n", css)
+    return css.strip()
+
+
+def main():
+    c = json.loads((DATOS / "catalogo.json").read_text(encoding="utf-8"))
+    tasa_archivo = DATOS / "tasa.json"
+    guardada = json.loads(tasa_archivo.read_text(encoding="utf-8")) if tasa_archivo.exists() else {}
+
+    if "--eltoque" in sys.argv:
+        r = tasa_eltoque()
+        if r:
+            fecha, tasa = r
+            if guardada.get("tasa") != tasa or guardada.get("fecha") != fecha:
+                guardada = {"tasa": tasa, "fecha": fecha, "fuente": "elTOQUE (canal de Telegram)"}
+                tasa_archivo.write_text(json.dumps(guardada, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+            print(f"Tasa de elTOQUE del {fecha}: {tasa}")
+    tasa = guardada.get("tasa") or c["tasa_respaldo"]
+    print(f"Precios calculados con la tasa {tasa} ({guardada.get('fecha', 'tasa de respaldo')})")
+
+    datos = datos_publicos(c, tasa)
+    faltan = sorted({p["foto"] for p in datos["productos"]} | {v["foto"] for p in datos["productos"] for v in p["v"] if v.get("foto")}
+                    | {k["banner"] for k in datos["categorias"]})
+    faltan = [f for f in faltan if not (WEB / "img" / f"{f}.webp").exists()]
+    if faltan:
+        sys.exit(f"ERROR: faltan fotos en web/img/: {', '.join(faltan)}")
+
+    if SALIDA.exists():
+        shutil.rmtree(SALIDA)
+    shutil.copytree(WEB, SALIDA, ignore=shutil.ignore_patterns("*.css", "app.js", "diseno.js", "*.plantilla.html"))
+
+    base = c["negocio"].get("ruta_web", "/catalogo/")
+    css = compactar_css((WEB / "estilos.css").read_text(encoding="utf-8")).replace("__BASE__", base)
+    paginas = {
+        "index.html": ("index.plantilla.html", "app.js", datos),
+        "diseno/index.html": ("diseno/index.plantilla.html", "diseno.js",
+                              {"negocio": datos["negocio"], "diseno": datos["diseno"], "resenas": datos["resenas"]}),
+    }
+    huella = hashlib.sha1()
+    for salida, (plantilla, js, d) in paginas.items():
+        texto = incrustar((WEB / plantilla).read_text(encoding="utf-8"), css,
+                          (WEB / js).read_text(encoding="utf-8"), d).replace("__BASE__", base)
+        texto = texto.replace("__URL__", c["negocio"].get("url", ""))
+        (SALIDA / salida).parent.mkdir(parents=True, exist_ok=True)
+        (SALIDA / salida).write_text(texto, encoding="utf-8")
+        huella.update(texto.encode("utf-8"))
+        print(f"{salida}: {len(texto.encode('utf-8')) // 1024} KB")
+
+    sw = (SALIDA / "sw.js").read_text(encoding="utf-8").replace("__VERSION__", huella.hexdigest()[:10])
+    (SALIDA / "sw.js").write_text(sw, encoding="utf-8")
+    (SALIDA / ".nojekyll").write_text("", encoding="utf-8")
+    print(f"Listo: {sum(1 for _ in SALIDA.rglob('*') if _.is_file())} archivos en _site/")
+
+
+if __name__ == "__main__":
+    main()

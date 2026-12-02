@@ -10,7 +10,7 @@ leída de la vista pública de su canal de Telegram (igual que contabilidad/vale
 Si elTOQUE no responde, se queda la última tasa guardada (y si no hay, tasa_respaldo).
 Los archivos publicados no contienen precios en USD ni la tasa.
 """
-import hashlib, html, json, math, re, shutil, sys, unicodedata
+import base64, hashlib, html, json, math, re, shutil, sys, unicodedata
 import urllib.error, urllib.request
 from pathlib import Path
 
@@ -152,6 +152,38 @@ def incrustar(plantilla, css, js, datos):
                      .replace("/*APP*/", js.replace("</script", "<\\/script")))
 
 
+# Política de seguridad (CSP) de cada página. GitHub Pages no deja poner cabeceras, así que va en una
+# etiqueta <meta>. Solo se ejecutan los <script> de la propia página (por su huella sha256): aunque
+# alguien colara código en un texto, el navegador no lo ejecutaría ni podría mandar datos a otro sitio.
+APPS_SCRIPT = "https://script.google.com https://script.googleusercontent.com"
+CONEXIONES = {
+    "index.html": "'self' " + APPS_SCRIPT,       # copia del pedido para la tarjeta de fidelidad
+    "diseno/index.html": "'self'",
+    "admin/index.html": "'self' https://api.github.com " + APPS_SCRIPT,
+}
+
+
+def con_csp(texto, salida):
+    huellas = " ".join("'sha256-" + base64.b64encode(hashlib.sha256(s.encode("utf-8")).digest()).decode() + "'"
+                       for s in re.findall(r"<script>(.*?)</script>", texto, flags=re.S))
+    politica = ("default-src 'self'; script-src " + huellas + "; style-src 'self' 'unsafe-inline'; "
+                "img-src 'self' data: blob:; font-src 'self'; connect-src " + CONEXIONES[salida] + "; "
+                "manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'")
+    meta = ('<meta http-equiv="Content-Security-Policy" content="' + politica + '">\n'
+            '<meta name="referrer" content="strict-origin-when-cross-origin">\n')
+    texto, n = re.subn(r'<meta charset="utf-8">\r?\n', lambda m: m.group(0) + meta, texto, count=1)
+    if not n:
+        sys.exit(f"ERROR: {salida} no tiene <meta charset=\"utf-8\"> para colocar la política de seguridad")
+    return texto
+
+
+def tasa_creible(nueva, anterior):
+    """Evita publicar precios absurdos si elTOQUE cambia de formato o publica un dato erróneo."""
+    if not 100 <= nueva <= 5000:
+        return False
+    return not anterior or abs(nueva - anterior) / anterior <= 0.35
+
+
 def compactar_css(css):
     css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
     css = re.sub(r"\s*\n\s*", "\n", css)
@@ -167,7 +199,9 @@ def main():
         r = tasa_eltoque()
         if r:
             fecha, tasa = r
-            if guardada.get("tasa") != tasa or guardada.get("fecha") != fecha:
+            if not tasa_creible(tasa, guardada.get("tasa")):
+                print(f"AVISO: descarto la tasa {tasa} de elTOQUE ({fecha}) por ser poco creíble; sigo con {guardada.get('tasa')}")
+            elif guardada.get("tasa") != tasa or guardada.get("fecha") != fecha:
                 guardada = {"tasa": tasa, "fecha": fecha, "fuente": "elTOQUE (canal de Telegram)"}
                 tasa_archivo.write_text(json.dumps(guardada, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
             print(f"Tasa de elTOQUE del {fecha}: {tasa}")
@@ -201,7 +235,7 @@ def main():
     for salida, (plantilla, js, d) in paginas.items():
         texto = incrustar((WEB / plantilla).read_text(encoding="utf-8"), css,
                           (WEB / js).read_text(encoding="utf-8"), d).replace("__BASE__", base)
-        texto = texto.replace("__URL__", c["negocio"].get("url", ""))
+        texto = con_csp(texto.replace("__URL__", c["negocio"].get("url", "")), salida)
         (SALIDA / salida).parent.mkdir(parents=True, exist_ok=True)
         (SALIDA / salida).write_text(texto, encoding="utf-8")
         huella.update(texto.encode("utf-8"))

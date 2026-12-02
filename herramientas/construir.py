@@ -182,7 +182,7 @@ def main():
 
     if SALIDA.exists():
         shutil.rmtree(SALIDA)
-    shutil.copytree(WEB, SALIDA, ignore=shutil.ignore_patterns("*.css", "app.js", "diseno.js", "*.plantilla.html"))
+    shutil.copytree(WEB, SALIDA, ignore=shutil.ignore_patterns("*.css", "app.js", "diseno.js", "admin.js", "*.plantilla.html"))
     datos["miniaturas"] = miniaturas()
 
     base = c["negocio"].get("ruta_web", "/catalogo/")
@@ -191,6 +191,9 @@ def main():
         "index.html": ("index.plantilla.html", "app.js", datos),
         "diseno/index.html": ("diseno/index.plantilla.html", "diseno.js",
                               {"negocio": datos["negocio"], "diseno": datos["diseno"], "resenas": datos["resenas"]}),
+        # App de gestión: no lleva el catálogo dentro; lo lee de GitHub con el permiso de Daniel.
+        "admin/index.html": ("admin/index.plantilla.html", "admin.js",
+                             {"repo": c["negocio"].get("repo", "MerakiDesigns-cu/catalogo"), "url": c["negocio"].get("url", "")}),
     }
     huella = hashlib.sha1()
     for salida, (plantilla, js, d) in paginas.items():

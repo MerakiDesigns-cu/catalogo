@@ -12,6 +12,9 @@
   var cup = function (n) { return n + " CUP"; };
   var norm = function (s) { return String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase(); };
   var img = function (f) { return "img/" + f + ".webp"; };
+  // Miniatura de 320 px (la genera construir.py) para tarjetas, banners y carrito; la ficha usa la de 480 px.
+  var mini = function (f) { return C.miniaturas ? "img/mini/" + f + ".webp" : img(f); };
+  var fotoTarjeta = function (f) { return 'src="' + mini(f) + '"'; };
 
   var P = {}, CATS = {};
   C.productos.forEach(function (p) { P[p.id] = p; });
@@ -77,7 +80,7 @@
       : ofertas ? '<span class="pildora">Oferta</span>' : "";
     return '<a class="tarjeta' + (p.agotado ? " agotado" : "") + '" href="#' + p.id + '" data-buscar="' +
       esc(norm(p.nombre + " " + p.desc + " " + CATS[p.cat].nombre)) + '">' +
-      '<div class="marco"><img class="foto" src="' + img(p.foto) + '" alt="" loading="lazy" decoding="async" width="480" height="480">' + pild +
+      '<div class="marco"><img class="foto" ' + fotoTarjeta(p.foto) + ' alt="" loading="lazy" decoding="async" width="480" height="480">' + pild +
       (p.agotado ? "" : '<span class="mas" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>') +
       '</div><div class="info"><h3>' + esc(p.nombre) + "</h3>" + precioHTML(v, p.v.length > 1) + "</div>" +
       "</a>";
@@ -115,10 +118,10 @@
       var extra = c.id === "posters-xl"
         ? '<a class="tarjeta encargo" href="#poster-pelicula-serie/1" data-buscar="' + esc(norm("encargo poster xl pelicula serie anime")) + '">' +
           "<h3>¿No está su serie o película?</h3><p>Se lo hacemos por encargo en 30×45 cm.</p>" +
-          '<span class="boton" style="min-height:40px;padding:0 16px">Pedir por encargo</span></a>'
+          '<span class="boton pequeno">Pedir por encargo</span></a>'
         : "";
       secciones.push('<section class="seccion" id="' + c.id + '"><header>' +
-        '<img class="banner" src="' + img(c.banner) + '" alt="" loading="lazy" decoding="async" width="480" height="360">' +
+        '<img class="banner" src="' + mini(c.banner) + '" alt="" loading="lazy" decoding="async" width="480" height="360">' +
         "<div><h2>" + esc(c.nombre) + "</h2><p>" + esc(c.texto) + "</p></div></header>" +
         '<div class="rejilla">' + ps.map(tarjeta).join("") + extra + "</div></section>");
     });
@@ -139,7 +142,7 @@
       "<li>" + esc(N.lugar) + " · Domicilio y recogida</li>" +
       "<li>Pago: la mitad por transferencia al aprobar la vista previa y la otra mitad al recibir.</li></ul>" +
       (N.grupo_whatsapp ? '<a class="boton" href="' + esc(N.grupo_whatsapp) + '">Únase a nuestro grupo de ofertas</a>' : "") +
-      '<p style="margin-top:22px"><a href="diseno/">Diseño gráfico de Meraki Designs →</a></p>' +
+      '<p class="enlace-diseno"><a href="diseno/">Diseño gráfico de Meraki Designs →</a></p>' +
       "<small>© " + new Date().getFullYear() + " Meraki Designs · ImpresionA, un servicio de Meraki Designs</small></div>";
 
     // chip activo según la sección visible
@@ -151,7 +154,8 @@
             var act = a.getAttribute("href") === "#" + e.target.id;
             a.classList.toggle("activa", act);
             if (act && a.scrollIntoView && document.documentElement.scrollTop > 200) {
-              a.parentNode.scrollTo({ left: a.offsetLeft - 16, behavior: "smooth" });
+              var quieto = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+              a.parentNode.scrollTo({ left: a.offsetLeft - 16, behavior: quieto ? "auto" : "smooth" });
             }
           });
         });
@@ -287,7 +291,7 @@
     function actualizar() {
       var v = p.v[st.vi], ve = st.ex && v.ex ? v.ex : v;
       var desc = pct(ve);
-      $("#ficha-precio").innerHTML = precioHTML(ve) + (desc ? '<span class="pildora" style="position:static;display:inline-block;margin-top:6px">Ahorra ' + desc + " %</span>" : "");
+      $("#ficha-precio").innerHTML = precioHTML(ve) + (desc ? '<span class="pildora en-linea">Ahorra ' + desc + " %</span>" : "");
       $("#ficha-foto").src = img(v.foto || p.foto);
       $("#ficha-express").innerHTML = v.ex ? '<label class="interruptor"><input type="checkbox" id="express"' + (st.ex ? " checked" : "") + ">" +
         "<span><b>Express: listo el mismo día</b><small>+" + cup(v.ex.cup - v.cup) + " · se prepara el mismo día en que se confirma</small></span></label>" : "";
@@ -399,7 +403,7 @@
     var lineas = t.filas.map(function (f) {
       var l = f.l, p = P[l.id], v = p.v[l.vi], falta = faltanDatos(l);
       var detalle = l.datos.map(function (d) { return esc(d.et) + ": " + esc(d.v); }).join(" · ");
-      return '<li class="linea-pedido" data-k="' + esc(l.k) + '"><img src="' + img(v.foto || p.foto) + '" alt="" loading="lazy" width="64" height="64">' +
+      return '<li class="linea-pedido" data-k="' + esc(l.k) + '"><img src="' + mini(v.foto || p.foto) + '" alt="" loading="lazy" width="64" height="64">' +
         "<div><h4>" + esc(nombreLinea(l)) + "</h4>" +
         "<p>" + cup(unidad(l)) + " c/u" + (detalle ? " · " + detalle : "") + "</p>" +
         (falta.length ? '<p class="texto-error">Faltan datos: ' + esc(falta.map(function (x) { return x.etiqueta; }).join(", ")) + "</p>" : "") +

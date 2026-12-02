@@ -12,7 +12,7 @@
   var cup = function (n) { return n + " CUP"; };
   var norm = function (s) { return String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase(); };
   var img = function (f) { return "img/" + f + ".webp"; };
-  // Miniatura de 320 px (la genera construir.py) para tarjetas, banners y carrito; la ficha usa la de 480 px.
+  // Miniatura de 320 px (la genera construir.py) para tarjetas y carrito; la ficha usa la de 480 px.
   var mini = function (f) { return C.miniaturas ? "img/mini/" + f + ".webp" : img(f); };
   var fotoTarjeta = function (f) { return 'src="' + mini(f) + '"'; };
 
@@ -94,12 +94,11 @@
       $("#cinta").innerHTML = '<p class="sr">' + mensajes.join(" ") + '</p><div aria-hidden="true">' + una + una + una + una + "</div>";
     } else $("#cinta").remove();
 
-    var est = $("#estado"), ab = abierto();
-    est.textContent = ab ? "Abierto" : "Cerrado";
-    est.classList.toggle("cerrado", !ab);
+    var ab = abierto();
     $("#lema").textContent = N.lema;
     var r = C.resenas;
-    var datos = ['<li class="estrellas"><span class="est">★</span> ' + String(r.nota.toFixed(1)).replace(".", ",") + " · " + r.total + " reseñas</li>"];
+    var datos = ['<li><span class="estado' + (ab ? "" : " cerrado") + '">' + (ab ? "Abierto ahora" : "Cerrado ahora") + "</span></li>",
+      '<li class="estrellas"><span class="est">★</span> ' + String(r.nota.toFixed(1)).replace(".", ",") + " · " + r.total + " reseñas</li>"];
     if (N.domicilio) datos.push("<li>Domicilio en La Habana</li>");
     if (N.recogida) datos.push("<li>Recogida en " + esc(N.lugar.split(",")[0]) + "</li>");
     datos.push("<li>Express el mismo día</li>");
@@ -121,7 +120,6 @@
           '<span class="boton pequeno">Pedir por encargo</span></a>'
         : "";
       secciones.push('<section class="seccion" id="' + c.id + '"><header>' +
-        '<img class="banner" src="' + mini(c.banner) + '" alt="" loading="lazy" decoding="async" width="480" height="360">' +
         "<div><h2>" + esc(c.nombre) + "</h2><p>" + esc(c.texto) + "</p></div></header>" +
         '<div class="rejilla">' + ps.map(tarjeta).join("") + extra + "</div></section>");
     });
@@ -135,7 +133,7 @@
     }).join("");
 
     var wa = "https://api.whatsapp.com/send?phone=" + N.whatsapp;
-    $("#pie").innerHTML = '<div class="envoltura"><h2>Meraki <span class="n">Designs</span></h2><ul>' +
+    $("#pie").innerHTML = '<div class="envoltura"><h2><img src="logos/meraki-horizontal-hueso.svg" alt="Meraki Designs" width="163" height="64" loading="lazy"></h2><ul>' +
       '<li>WhatsApp: <a href="' + wa + '">+' + N.whatsapp.replace(/^53/, "53 ") + "</a></li>" +
       '<li>Instagram: <a href="https://instagram.com/' + esc(N.instagram) + '">@' + esc(N.instagram) + "</a></li>" +
       '<li>Correo: <a href="mailto:' + esc(N.email) + '">' + esc(N.email) + "</a></li>" +

@@ -6,9 +6,10 @@
 <title>ImpresionA · Catálogo de Meraki Designs</title>
 <meta name="description" content="Polaroids, pósters personalizados, stickers y combos para regalar. Impresión en papel fotográfico en La Habana, con domicilio y recogida. Haga su pedido por WhatsApp.">
 <meta name="theme-color" content="#1a171b">
-<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="icon" href="logos/m-minima.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="__BASE__fuentes/nunito.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="__BASE__fuentes/quicksand.woff2" as="font" type="font/woff2" crossorigin>
 <meta property="og:type" content="website">
 <meta property="og:title" content="ImpresionA · Catálogo de Meraki Designs">
@@ -20,9 +21,8 @@
 <body>
 <header class="cab">
   <div class="envoltura">
-    <a class="marca" href="#" aria-label="Inicio">
-      <img src="logo.svg" alt="" width="38" height="38">
-      <span><b>ImpresionA <span id="estado" class="estado">Abierto</span></b><small>Un servicio de Meraki Designs</small></span>
+    <a class="marca" href="#" aria-label="ImpresionA, un servicio de Meraki Designs: inicio">
+      <img src="logos/impresiona-hueso.svg" alt="" width="151" height="52">
     </a>
     <button class="boton-icono" id="abrir-buscador" aria-label="Buscar" aria-expanded="false">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.6-4.6"/></svg>
@@ -43,7 +43,6 @@
 <main>
   <section class="portada">
     <div class="envoltura">
-      <div class="linea"></div>
       <h1>Sus recuerdos, <span class="n">en papel</span></h1>
       <p id="lema"></p>
       <ul class="datos" id="datos"></ul>

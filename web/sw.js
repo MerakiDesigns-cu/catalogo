@@ -1,7 +1,7 @@
 /* Guarda la web en el móvil para que la próxima visita cargue al instante y funcione sin conexión.
    La versión la pone construir.py: cambia cada vez que cambian precios o páginas. */
 var VERSION = "impresiona-__VERSION__";
-var BASICO = ["./", "diseno/", "logo.svg", "fuentes/quicksand.woff2", "manifest.webmanifest"];
+var BASICO = ["./", "diseno/", "logos/impresiona-hueso.svg", "logos/m-minima.svg", "fuentes/nunito.woff2", "fuentes/quicksand.woff2", "manifest.webmanifest"];
 
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(BASICO); }).then(function () { return self.skipWaiting(); }));

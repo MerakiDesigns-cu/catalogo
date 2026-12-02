@@ -13,7 +13,7 @@
   $("#rango").innerHTML = "Entre " + miles(C.diseno.desde) + ' y <span class="n">' + miles(C.diseno.hasta) + " CUP</span>";
 
   var wa = "https://api.whatsapp.com/send?phone=" + N.whatsapp;
-  $("#pie").innerHTML = '<div class="envoltura"><h2>Meraki <span class="n">Designs</span></h2><ul>' +
+  $("#pie").innerHTML = '<div class="envoltura"><h2><img src="../logos/meraki-horizontal-hueso.svg" alt="Meraki Designs" width="163" height="64" loading="lazy"></h2><ul>' +
     '<li>WhatsApp: <a href="' + wa + '">+' + N.whatsapp.replace(/^53/, "53 ") + "</a></li>" +
     '<li>Instagram: <a href="https://instagram.com/' + esc(N.instagram) + '">@' + esc(N.instagram) + "</a></li>" +
     '<li>Correo: <a href="mailto:' + esc(N.email) + '">' + esc(N.email) + "</a></li>" +

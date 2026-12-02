@@ -112,7 +112,8 @@ def datos_publicos(c, tasa):
     d = c["diseno_usd"]
     return {
         "negocio": {k: n[k] for k in ("nombre", "submarca", "lema", "lugar", "whatsapp", "instagram",
-                                       "email", "grupo_whatsapp", "horario", "domicilio", "recogida", "cintillo")},
+                                       "email", "grupo_whatsapp", "horario", "domicilio", "recogida", "cintillo")}
+                   | {"tarjeta_api": n.get("tarjeta_api", "")},
         "evento": n["evento"] if n.get("evento", {}).get("activo") else None,
         "categorias": c["categorias"],
         "productos": productos,
@@ -193,7 +194,8 @@ def main():
                               {"negocio": datos["negocio"], "diseno": datos["diseno"], "resenas": datos["resenas"]}),
         # App de gestión: no lleva el catálogo dentro; lo lee de GitHub con el permiso de Daniel.
         "admin/index.html": ("admin/index.plantilla.html", "admin.js",
-                             {"repo": c["negocio"].get("repo", "MerakiDesigns-cu/catalogo"), "url": c["negocio"].get("url", "")}),
+                             {"repo": c["negocio"].get("repo", "MerakiDesigns-cu/catalogo"), "url": c["negocio"].get("url", ""),
+                              "tarjeta_api": c["negocio"].get("tarjeta_api", ""), "tarjeta_web": c["negocio"].get("tarjeta_web", "")}),
     }
     huella = hashlib.sha1()
     for salida, (plantilla, js, d) in paginas.items():

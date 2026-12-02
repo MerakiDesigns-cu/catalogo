@@ -123,6 +123,27 @@ def datos_publicos(c, tasa):
     }
 
 
+def miniaturas(lado=320):
+    """Copias de 320 px de cada foto para tarjetas, banners y carrito (en el móvil se ven a unos
+    150-200 px; 320 px sigue nítido en pantallas 2x y pesa menos de la mitad que la foto de 480 px).
+    Si Pillow no está instalado, la web usa las fotos de 480 px y avisa."""
+    try:
+        from PIL import Image
+    except ImportError:
+        print("AVISO: falta Pillow; las tarjetas usarán las fotos de 480 px")
+        return False
+    destino = SALIDA / "img" / "mini"
+    destino.mkdir(parents=True, exist_ok=True)
+    total = 0
+    for foto in (WEB / "img").glob("*.webp"):
+        im = Image.open(foto).convert("RGB")
+        im.thumbnail((lado, lado), Image.LANCZOS)
+        im.save(destino / foto.name, "WEBP", quality=72, method=6)
+        total += (destino / foto.name).stat().st_size
+    print(f"Miniaturas de {lado} px: {total // 1024} KB")
+    return True
+
+
 def incrustar(plantilla, css, js, datos):
     datos_js = "window.CAT=" + json.dumps(datos, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/") + ";"
     return (plantilla.replace("/*ESTILOS*/", css)
@@ -162,6 +183,7 @@ def main():
     if SALIDA.exists():
         shutil.rmtree(SALIDA)
     shutil.copytree(WEB, SALIDA, ignore=shutil.ignore_patterns("*.css", "app.js", "diseno.js", "*.plantilla.html"))
+    datos["miniaturas"] = miniaturas()
 
     base = c["negocio"].get("ruta_web", "/catalogo/")
     css = compactar_css((WEB / "estilos.css").read_text(encoding="utf-8")).replace("__BASE__", base)

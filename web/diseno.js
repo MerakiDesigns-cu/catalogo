@@ -23,9 +23,18 @@
   $("#formulario").addEventListener("submit", function (e) {
     e.preventDefault();
     var v = function (id) { return $("#" + id).value.trim(); };
-    var nombre = $("#f-nombre");
-    nombre.closest(".campo").classList.toggle("error", !v("f-nombre"));
-    if (!v("f-nombre")) { nombre.focus(); return; }
+    var nombre = $("#f-nombre"), campo = nombre.closest(".campo"), previo = campo.querySelector(".msg-error");
+    if (previo) previo.remove();
+    campo.classList.toggle("error", !v("f-nombre"));
+    if (!v("f-nombre")) {
+      nombre.setAttribute("aria-invalid", "true");
+      nombre.setAttribute("aria-describedby", "error-f-nombre");
+      campo.insertAdjacentHTML("beforeend", '<small class="msg-error" id="error-f-nombre">Escriba su nombre para que sepamos a quién responder.</small>');
+      nombre.focus();
+      return;
+    }
+    nombre.removeAttribute("aria-invalid");
+    nombre.removeAttribute("aria-describedby");
     var m = ["Holaa, quiero un diseño (desde la web) 🎨", "", "✏️ Qué necesito: " + v("f-tipo")];
     if (v("f-negocio")) m.push("🏷️ Negocio: " + v("f-negocio"));
     if (v("f-sector")) m.push("💼 A qué se dedica: " + v("f-sector"));

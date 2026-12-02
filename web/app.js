@@ -87,7 +87,8 @@
     var mensajes = (N.cintillo || []).map(esc);
     if (mensajes.length) {
       var una = mensajes.map(function (m) { return "<span>" + m + "</span>"; }).join("");
-      $("#cinta").innerHTML = "<div>" + una + una + una + una + "</div>";
+      // Una copia para lectores de pantalla; las repeticiones de la animación quedan ocultas para ellos.
+      $("#cinta").innerHTML = '<p class="sr">' + mensajes.join(" ") + '</p><div aria-hidden="true">' + una + una + una + una + "</div>";
     } else $("#cinta").remove();
 
     var est = $("#estado"), ab = abierto();
@@ -136,7 +137,7 @@
       '<li>Instagram: <a href="https://instagram.com/' + esc(N.instagram) + '">@' + esc(N.instagram) + "</a></li>" +
       '<li>Correo: <a href="mailto:' + esc(N.email) + '">' + esc(N.email) + "</a></li>" +
       "<li>" + esc(N.lugar) + " · Domicilio y recogida</li>" +
-      "<li>Pago: la mitad por transferencia al confirmar y la otra mitad al recibir.</li></ul>" +
+      "<li>Pago: la mitad por transferencia al aprobar la vista previa y la otra mitad al recibir.</li></ul>" +
       (N.grupo_whatsapp ? '<a class="boton" href="' + esc(N.grupo_whatsapp) + '">Únase a nuestro grupo de ofertas</a>' : "") +
       '<p style="margin-top:22px"><a href="diseno/">Diseño gráfico de Meraki Designs →</a></p>' +
       "<small>© " + new Date().getFullYear() + " Meraki Designs · ImpresionA, un servicio de Meraki Designs</small></div>";
@@ -180,9 +181,15 @@
   }
 
   /* ---------- hojas ---------- */
-  var abiertaPorNosotros = false;
+  var abiertaPorNosotros = false, origenFoco = null;
+  // Mientras hay una ventana abierta, el resto de la página queda inerte (no se alcanza con Tab ni con lector).
+  function fondoInerte(si) {
+    $$("body > *").forEach(function (e) { if (e.id !== "capa" && e.tagName !== "SCRIPT") e.inert = si; });
+  }
   function abrirHoja(html, titulo) {
     var capa = $("#capa");
+    if (!$(".hoja", capa)) origenFoco = document.activeElement;
+    fondoInerte(true);
     capa.innerHTML = '<div class="velo"></div><div class="hoja" role="dialog" aria-modal="true" aria-label="' + esc(titulo) + '">' +
       '<header><h2>' + esc(titulo) + '</h2><button class="boton-icono" data-cerrar aria-label="Cerrar">' +
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>' +
@@ -193,12 +200,40 @@
     $(".velo", capa).addEventListener("click", cerrar);
     setTimeout(function () { b.focus({ preventScroll: true }); }, 30);
   }
-  function quitarHoja() { $("#capa").innerHTML = ""; document.body.style.overflow = ""; pintarBarra(); }
+  function quitarHoja() {
+    var habia = !!$("#capa .hoja");
+    $("#capa").innerHTML = ""; document.body.style.overflow = "";
+    fondoInerte(false);
+    pintarBarra();
+    // El foco vuelve a la tarjeta o al botón desde el que se abrió la ventana.
+    if (habia && origenFoco && document.contains(origenFoco) && origenFoco !== document.body) {
+      origenFoco.focus({ preventScroll: true });
+    }
+    if (habia) origenFoco = null;
+  }
   function cerrar() {
     if (abiertaPorNosotros) { abiertaPorNosotros = false; history.back(); }
     else { history.replaceState(null, "", location.pathname + location.search); quitarHoja(); }
   }
   function ir(hash) { abiertaPorNosotros = true; location.hash = hash; }
+
+  // Error junto al campo: borde, texto visible y anunciado por el lector de pantalla.
+  function marcarError(inp, mensaje) {
+    var campo = inp.closest(".campo"), id = "error-" + (inp.id || inp.name);
+    var previo = campo.querySelector(".msg-error");
+    if (previo) previo.remove();
+    campo.classList.toggle("error", !!mensaje);
+    if (mensaje) {
+      inp.setAttribute("aria-invalid", "true");
+      inp.setAttribute("aria-describedby", id);
+      var s = document.createElement("small");
+      s.className = "msg-error"; s.id = id; s.textContent = mensaje;
+      campo.appendChild(s);
+    } else {
+      inp.removeAttribute("aria-invalid");
+      inp.removeAttribute("aria-describedby");
+    }
+  }
 
   function aviso(t) {
     var a = document.createElement("div");
@@ -278,7 +313,7 @@
       var datos = [], falta = null;
       (p.campos || []).forEach(function (f) {
         var inp = $('input[name="' + f.id + '"]'), v = inp.value.trim();
-        inp.closest(".campo").classList.toggle("error", !!(f.requerido && !v));
+        marcarError(inp, f.requerido && !v ? "Escriba " + f.etiqueta.toLowerCase().replace(/\s*\(opcional\)/i, "") + "." : null);
         if (f.requerido && !v && !falta) falta = inp;
         if (v) datos.push({ id: f.id, et: f.etiqueta.replace(/\s*\(opcional\)/i, ""), v: v });
       });
@@ -367,7 +402,7 @@
       return '<li class="linea-pedido" data-k="' + esc(l.k) + '"><img src="' + img(v.foto || p.foto) + '" alt="" loading="lazy" width="64" height="64">' +
         "<div><h4>" + esc(nombreLinea(l)) + "</h4>" +
         "<p>" + cup(unidad(l)) + " c/u" + (detalle ? " · " + detalle : "") + "</p>" +
-        (falta.length ? '<p style="color:#b42318">Faltan datos: ' + esc(falta.map(function (x) { return x.etiqueta; }).join(", ")) + "</p>" : "") +
+        (falta.length ? '<p class="texto-error">Faltan datos: ' + esc(falta.map(function (x) { return x.etiqueta; }).join(", ")) + "</p>" : "") +
         '<div class="abajo"><div class="cantidad"><button data-mas="-1" aria-label="Quitar uno">−</button><output>' + l.q + '</output><button data-mas="1" aria-label="Añadir uno">+</button></div>' +
         "<span><b>" + cup(f.importe) + "</b></span></div>" +
         '<button class="quitar" data-editar>' + (falta.length ? "Completar datos" : "Editar") + '</button> <button class="quitar" data-quitar>Quitar</button>' +
@@ -382,9 +417,10 @@
       (sug ? '<div class="sugerencia"><span>💡 Si lo pide como combo <b>«' + esc(sug.combo.nombre) + "»</b> ahorra <b>" + cup(sug.ahorro) + "</b>.</span>" +
         '<button class="boton" id="usar-combo">Cambiar al combo</button></div>' : "") +
       '<fieldset class="grupo"><legend>Entrega</legend><div class="opciones">' + entregas + "</div></fieldset>" +
-      '<label class="campo"><span>Su nombre</span><input id="c-nombre" autocomplete="name" value="' + esc(CLIENTE.nombre || "") + '" maxlength="60"></label>' +
-      '<label class="campo"><span>Su teléfono</span><input id="c-tel" type="tel" inputmode="tel" autocomplete="tel" value="' + esc(CLIENTE.tel || "") + '" maxlength="20"></label>' +
-      (dom ? '<label class="campo"><span>Dirección de entrega</span><textarea id="c-dir" autocomplete="street-address" maxlength="200" placeholder="Calle, número, entre calles, municipio">' + esc(CLIENTE.dir || "") + "</textarea></label>" : "") +
+      '<p class="nota">Los campos sin «(opcional)» son obligatorios.</p>' +
+      '<label class="campo"><span>Su nombre</span><input id="c-nombre" autocomplete="name" required value="' + esc(CLIENTE.nombre || "") + '" maxlength="60"></label>' +
+      '<label class="campo"><span>Su teléfono</span><input id="c-tel" type="tel" inputmode="tel" autocomplete="tel" required value="' + esc(CLIENTE.tel || "") + '" maxlength="20"></label>' +
+      (dom ? '<label class="campo"><span>Dirección de entrega</span><textarea id="c-dir" autocomplete="street-address" required maxlength="200" placeholder="Calle, número, entre calles, municipio">' + esc(CLIENTE.dir || "") + "</textarea></label>" : "") +
       '<label class="campo"><span>Nota (opcional)</span><textarea id="c-nota" maxlength="300">' + esc(S.nota || "") + "</textarea></label>" +
       '<div class="totales"><div><span>Productos (' + t.piezas + ")</span><span>" + cup(t.total) + "</span></div>" +
       "<div><span>" + (dom ? "Envío" : "Recogida") + "</span><span>" + (dom ? "a confirmar" : "sin coste") + "</span></div>" +
@@ -417,7 +453,11 @@
       r.addEventListener("change", function () { recordar(); S.entrega = r.value; guardar(); pintarPedido(); });
     });
     ["#c-nombre", "#c-tel", "#c-dir", "#c-nota"].forEach(function (s) {
-      var e = $(s); if (e) e.addEventListener("input", recordar);
+      var e = $(s);
+      if (e) e.addEventListener("input", function () {
+        recordar();
+        if (e.value.trim() && e.closest(".campo").classList.contains("error")) marcarError(e, null);
+      });
     });
     $("#enviar").addEventListener("click", enviar);
   }
@@ -444,8 +484,9 @@
     [["#c-nombre", "su nombre"], ["#c-tel", "su teléfono"], ["#c-dir", "la dirección de entrega"]].forEach(function (c) {
       var e = $(c[0]);
       if (!e) return;
-      var mal = !e.value.trim() || (c[0] === "#c-tel" && e.value.replace(/\D/g, "").length < 8);
-      e.closest(".campo").classList.toggle("error", mal);
+      var vacio = !e.value.trim(), corto = c[0] === "#c-tel" && !vacio && e.value.replace(/\D/g, "").length < 8;
+      var mal = vacio || corto;
+      marcarError(e, vacio ? "Escriba " + c[1] + "." : corto ? "El teléfono debe tener al menos 8 cifras." : null);
       if (mal && !falta) falta = [e, c[1]];
     });
     if (falta) { falta[0].focus(); aviso("Escriba " + falta[1]); return; }
@@ -515,6 +556,8 @@
   $("#abrir-buscador").addEventListener("click", function () {
     var b = $("#buscador"), abierto = b.classList.toggle("oculto") === false;
     this.setAttribute("aria-expanded", abierto);
+    // La barra de categorías se pega justo debajo de la cabecera, mida lo que mida.
+    document.documentElement.style.setProperty("--alto-cab", $(".cab").offsetHeight + "px");
     if (abierto) $("#busqueda").focus(); else { $("#busqueda").value = ""; buscar(""); }
   });
   $("#busqueda").addEventListener("input", function () { buscar(this.value); });

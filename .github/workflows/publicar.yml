@@ -25,7 +25,8 @@ jobs:
         with:
           python-version: "3.12"
       - name: Instalar Pillow (miniaturas de las fotos)
-        run: python -m pip install --quiet pillow || echo "Sin Pillow: se usarán las fotos grandes"
+        run: |
+          python -m pip install --quiet pillow || echo "Sin Pillow, se usan las fotos grandes"
       - name: Construir con la tasa de elTOQUE
         run: python herramientas/construir.py --eltoque
       - name: Guardar la tasa nueva en el repositorio

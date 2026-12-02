@@ -311,7 +311,8 @@
   /* ---------- pantalla principal ---------- */
   function pintar(errores) {
     if (!S.cat) return;
-    var pest = [["productos", "Productos"], ["xl", "Pósters XL"], ["negocio", "Negocio"]];
+    var pend = T.datos ? T.datos.pendientes.length : 0;
+    var pest = [["productos", "Productos"], ["xl", "XL"], ["tarjetas", "Tarjetas" + (pend ? " (" + pend + ")" : "")], ["negocio", "Negocio"]];
     $("#app").innerHTML = '<div class="pestanas"><nav role="tablist" aria-label="Secciones">' +
       pest.map(function (p) { return '<button role="tab" data-tab="' + p[0] + '" aria-selected="' + (S.tab === p[0]) + '">' + p[1] + "</button>"; }).join("") +
       '</nav></div><div class="envoltura"><div class="panel" id="panel">' +
@@ -320,7 +321,7 @@
     $$("[data-tab]").forEach(function (b) {
       b.addEventListener("click", function () { S.tab = b.getAttribute("data-tab"); pintar(); window.scrollTo(0, 0); });
     });
-    ({ productos: panelProductos, xl: panelXL, negocio: panelNegocio })[S.tab]($("#panel"));
+    ({ productos: panelProductos, xl: panelXL, tarjetas: panelTarjetas, negocio: panelNegocio })[S.tab]($("#panel"));
     pintarBarra();
   }
 
@@ -702,6 +703,256 @@
     $("#t-resp").addEventListener("change", function () { S.cat.tasa_respaldo = num(this.value) || S.cat.tasa_respaldo; cambio("Tasa de respaldo"); });
   }
 
+  /* ---------- tarjetas de fidelidad (Apps Script + hoja "Base de Datos Fidelidad") ---------- */
+  // Los pedidos del catálogo llegan como pendientes; aquí se revisan, se aprueban (compra + logros)
+  // o se rechazan. Los sellos los calcula la fórmula de la hoja: 1 por cada 5 USD + 1 por logro − canjes.
+  var T = { datos: null, cargando: false, error: "", vista: "pendientes", filtro: "", clave: leer("gestion.claveTarjetas") };
+  var LOGROS_AUTO = ["Primera compra", "Salvavidas", "Cupido", "Coleccionista", "Nivel Oro"];
+  var normal = function (s) { return slug(s).replace(/-/g, " "); };
+
+  async function tj(accion, datos) {
+    var r;
+    try {
+      r = await fetch(C.tarjeta_api, {
+        method: "POST", credentials: "omit", redirect: "follow",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(Object.assign({ accion: accion, clave: T.clave }, datos || {}))
+      });
+    } catch (e) { throw new Error("No hay conexión con Google (Apps Script). Compruebe los datos y pruebe de nuevo."); }
+    var j;
+    try { j = await r.json(); } catch (e) { throw new Error("El Apps Script no respondió bien. ¿Está implementada la versión nueva con Gestion.gs?"); }
+    if (!j.ok) {
+      if (j.error === "clave") { var e2 = new Error("La clave de tarjetas no es correcta."); e2.clave = true; throw e2; }
+      throw new Error(j.error || "Error del Apps Script");
+    }
+    return j;
+  }
+  async function cargarTarjetas() {
+    T.cargando = true; T.error = "";
+    try { T.datos = (await tj("resumen")).datos; }
+    catch (e) { T.error = e.message; if (e.clave) { T.clave = null; escribir("gestion.claveTarjetas", null); } }
+    T.cargando = false;
+    if (S.tab === "tarjetas") pintar(); else pintarPestanas();
+  }
+  function pintarPestanas() { var b = $('[data-tab="tarjetas"]'); if (b && T.datos) b.textContent = "Tarjetas" + (T.datos.pendientes.length ? " (" + T.datos.pendientes.length + ")" : ""); }
+
+  function clientaPorTelefono(tel) {
+    var a = String(tel || "").replace(/\D/g, "").slice(-8);
+    if (a.length < 8 || !T.datos) return null;
+    return T.datos.clientes.filter(function (c) { return String(c.telefono).replace(/\D/g, "").slice(-8) === a; })[0] || null;
+  }
+  function clientaPorId(id) { return T.datos.clientes.filter(function (c) { return c.id === id; })[0] || null; }
+  function usdDeCup(cupN) { return S.tasa ? Math.round(cupN / S.tasa * 100) / 100 : 0; }
+  // Logros que este pedido haría ganar (solo los que la clienta aún no tiene)
+  function logrosDetectados(cli, p, monto) {
+    var tiene = function (n) { return cli && cli.logros.some(function (l) { return l.toLowerCase() === n.toLowerCase(); }); };
+    var L = [];
+    if (!cli || !cli.compras) L.push("Primera compra");
+    if (p.express) L.push("Salvavidas");
+    var f = new Date(p.fecha + "T12:00:00");
+    if (f.getMonth() === 1 && f.getDate() <= 14) L.push("Cupido");
+    var prods = {};
+    (cli ? cli.productos : []).forEach(function (x) { String(x).split("·").forEach(function (y) { if (y.trim()) prods[normal(y)] = 1; }); });
+    p.lineas.forEach(function (l) { prods[normal(l.vale)] = 1; });
+    if (Object.keys(prods).length >= 4) L.push("Coleccionista");
+    var g = cli ? cli.gastado : 0;
+    if (g < 50 && g + monto >= 50) L.push("Nivel Oro");
+    return L.filter(function (n) { return !tiene(n); });
+  }
+  function sellosQueSuma(cli, monto, nLogros) {
+    var g = cli ? cli.gastado : 0;
+    return Math.floor((g + monto) / 5) - Math.floor(g / 5) + nLogros;
+  }
+  function enlaceTarjeta(c) { return C.tarjeta_web + encodeURIComponent(c.codigo); }
+
+  function panelTarjetas(el) {
+    if (!C.tarjeta_api) { el.insertAdjacentHTML("beforeend", '<p class="vacio-lista">Falta la dirección del Apps Script (tarjeta_api) en el catálogo.</p>'); return; }
+    if (!T.clave) {
+      el.insertAdjacentHTML("beforeend", '<div class="tarjeta-form"><h2>Conecte las tarjetas de fidelidad</h2>' +
+        '<p>Pegue la <b>clave de gestión</b> que le dio el Apps Script al ejecutar <code>configurarGestion</code> (está en el registro de ejecución).</p>' +
+        (T.error ? '<ul class="errores"><li>' + esc(T.error) + "</li></ul>" : "") +
+        '<label class="campo"><span>Clave de gestión</span><input id="tj-clave" type="password" autocomplete="off" spellcheck="false"></label>' +
+        '<button class="boton ancho" id="tj-conectar">Conectar</button></div>');
+      $("#tj-conectar").addEventListener("click", function () {
+        var v = $("#tj-clave").value.trim(); if (!v) return;
+        T.clave = v; escribir("gestion.claveTarjetas", v); this.disabled = true; this.textContent = "Comprobando…";
+        cargarTarjetas();
+      });
+      return;
+    }
+    if (!T.datos) {
+      el.insertAdjacentHTML("beforeend", T.error
+        ? '<ul class="errores"><li>' + esc(T.error) + '</li></ul><button class="boton" id="tj-reintentar">Reintentar</button>'
+        : '<div class="esqueleto"></div><div class="esqueleto"></div><div class="esqueleto"></div>');
+      if (T.error) $("#tj-reintentar").addEventListener("click", function () { T.error = ""; pintar(); cargarTarjetas(); });
+      else if (!T.cargando) cargarTarjetas();
+      return;
+    }
+    var d = T.datos, np = d.pendientes.length;
+    el.insertAdjacentHTML("beforeend", '<div class="seg" role="tablist" aria-label="Vista de tarjetas">' +
+      [["pendientes", "Pendientes" + (np ? " (" + np + ")" : "")], ["clientas", "Clientas (" + d.clientes.length + ")"]].map(function (v) {
+        return '<label><input type="radio" name="tj-vista" value="' + v[0] + '"' + (T.vista === v[0] ? " checked" : "") + "><span>" + v[1] + "</span></label>";
+      }).join("") + '</div><button class="enlace" id="tj-recargar">Actualizar</button>');
+    $$('input[name="tj-vista"]').forEach(function (r) { r.addEventListener("change", function () { T.vista = r.value; pintar(); }); });
+    $("#tj-recargar").addEventListener("click", function () { T.datos = null; pintar(); cargarTarjetas(); });
+    if (T.vista === "pendientes") vistaPendientes(el); else vistaClientas(el);
+  }
+
+  function vistaPendientes(el) {
+    var d = T.datos;
+    if (!d.pendientes.length) {
+      el.insertAdjacentHTML("beforeend", '<p class="vacio-lista">No hay compras pendientes. Cuando alguien envíe un pedido desde el catálogo, aparecerá aquí para que lo apruebe al cobrarlo o entregarlo.</p>');
+      return;
+    }
+    d.pendientes.slice().reverse().forEach(function (p) {
+      var cli = clientaPorTelefono(p.telefono), monto = usdDeCup(p.cup);
+      var logros = logrosDetectados(cli, p, monto);
+      var opciones = d.clientes.map(function (c) {
+        return '<option value="' + esc(c.id) + '"' + (cli && cli.id === c.id ? " selected" : "") + ">" + esc(c.nombre) + (c.telefono ? " · " + esc(c.telefono) : "") + "</option>";
+      }).join("");
+      el.insertAdjacentHTML("beforeend", '<section class="tarjeta-form" data-p="' + p.fila + '">' +
+        "<h2>" + esc(p.nombre || "Sin nombre") + ' <small class="nota">· ' + esc(p.fecha) + " · " + esc(p.pedido) + "</small></h2>" +
+        '<p class="nota">Tel. ' + esc(p.telefono) + " · " + p.cup + " CUP" + (p.express ? " · con express" : "") + "</p>" +
+        '<ul class="avisos">' + p.lineas.map(function (l) { return "<li>" + (l.q > 1 ? l.q + " × " : "") + esc(l.nombre) + " — " + l.cup + " CUP</li>"; }).join("") + "</ul>" +
+        '<label class="campo"><span>Tarjeta</span><select class="p-cli"><option value="">Crear tarjeta nueva: ' + esc(p.nombre) + "</option>" + opciones + "</select>" +
+        '<small>' + (cli ? "Encontrada por su teléfono." : "No hay ninguna tarjeta con este teléfono.") + "</small></label>" +
+        '<div class="dos"><label class="campo"><span>Monto USD</span><input class="p-monto" inputmode="decimal" value="' + String(monto).replace(".", ",") + '"><small>Tasa ' + (S.tasa || "—") + "</small></label>" +
+        '<div class="campo"><span>Suma</span><b class="p-suma"></b></div></div>' +
+        '<fieldset class="grupo"><legend>Logros</legend><div class="p-logros">' + LOGROS_AUTO.map(function (n) {
+          return '<label class="casilla"><input type="checkbox" value="' + esc(n) + '"' + (logros.indexOf(n) >= 0 ? " checked" : "") + "> " + esc(n) + (logros.indexOf(n) >= 0 ? " ✓ detectado" : "") + "</label>";
+        }).join("") + "</div></fieldset>" +
+        '<div class="fila-accion"><button class="boton secundario p-rechazar" style="color:var(--texto);border-color:var(--negro)">Rechazar</button><button class="boton p-aprobar">Aprobar</button></div></section>');
+      var sec = $('[data-p="' + p.fila + '"]');
+      var actualizar = function () {
+        var c = $(".p-cli", sec).value ? clientaPorId($(".p-cli", sec).value) : null;
+        var m = num($(".p-monto", sec).value) || 0;
+        var marcados = $$(".p-logros input", sec).filter(function (x) { return x.checked; }).length;
+        var s = sellosQueSuma(c, m, marcados);
+        $(".p-suma", sec).textContent = "+" + s + (s === 1 ? " sello" : " sellos") + (c ? " (tiene " + c.sellos + ")" : "");
+      };
+      actualizar();
+      $(".p-cli", sec).addEventListener("change", function () {
+        var c = this.value ? clientaPorId(this.value) : null, ls = logrosDetectados(c, p, num($(".p-monto", sec).value) || 0);
+        $$(".p-logros input", sec).forEach(function (x) { x.checked = ls.indexOf(x.value) >= 0; });
+        actualizar();
+      });
+      $(".p-monto", sec).addEventListener("input", actualizar);
+      $$(".p-logros input", sec).forEach(function (x) { x.addEventListener("change", actualizar); });
+      $(".p-rechazar", sec).addEventListener("click", async function () {
+        if (!confirm("¿Rechazar este pedido? No sumará nada a ninguna tarjeta.")) return;
+        this.disabled = true;
+        try { await tj("rechazar", { fila: p.fila }); aviso("Pedido rechazado."); await cargarTarjetas(); }
+        catch (e) { aviso(e.message, 8000); this.disabled = false; }
+      });
+      $(".p-aprobar", sec).addEventListener("click", async function () {
+        var id = $(".p-cli", sec).value, m = num($(".p-monto", sec).value);
+        if (!(m > 0)) { $(".p-monto", sec).focus(); aviso("Escriba el monto en USD."); return; }
+        var lg = $$(".p-logros input", sec).filter(function (x) { return x.checked; }).map(function (x) { return x.value; });
+        var c = id ? clientaPorId(id) : null;
+        var cuerpo = {
+          fila: p.fila, monto: m, logros: lg,
+          producto: p.lineas.map(function (l) { return (l.q > 1 ? l.q + " x " : "") + l.vale; }).join(" · ")
+        };
+        if (id) { cuerpo.id = id; if (c && !c.telefono) cuerpo.telefonoNuevo = p.telefono; }
+        else cuerpo.nueva = { nombre: p.nombre, telefono: p.telefono };
+        this.disabled = true; this.textContent = "Aprobando…";
+        try {
+          var r = await tj("aprobar", cuerpo);
+          aviso(r.creada ? "Aprobado. Tarjeta nueva creada para " + r.creada.nombre + "." : "Aprobado y sumado a la tarjeta.", 5000);
+          await cargarTarjetas();
+          if (r.creada) {
+            var nueva = clientaPorId(r.creada.id);
+            if (nueva) fichaClienta(nueva);
+          }
+        } catch (e) { aviso(e.message, 8000); this.disabled = false; this.textContent = "Aprobar"; }
+      });
+    });
+  }
+
+  function vistaClientas(el) {
+    var f = normal(T.filtro), lista = T.datos.clientes.filter(function (c) {
+      return !f || normal(c.nombre).indexOf(f) >= 0 || String(c.telefono).indexOf(T.filtro.replace(/\D/g, "") || "~") >= 0;
+    }).sort(function (a, b) { return (b.ultima || "").localeCompare(a.ultima || ""); });
+    el.insertAdjacentHTML("beforeend", '<div class="herramientas"><input id="buscar" type="search" placeholder="Buscar por nombre o teléfono…" aria-label="Buscar clienta" value="' + esc(T.filtro) + '">' +
+      '<button class="boton pequeno" id="tj-nueva">+ Nueva</button></div>' +
+      (lista.length ? '<ul class="lista">' + lista.map(function (c) {
+        return '<li><button class="fila" data-c="' + esc(c.id) + '" style="grid-template-columns:1fr auto">' +
+          "<span><b>" + esc(c.nombre) + "</b><small>" + c.sellos + (c.sellos === 1 ? " sello" : " sellos") + " · " + esc(c.nivel) + " · " + String(c.gastado).replace(".", ",") + " USD" + (c.telefono ? " · " + esc(c.telefono) : "") + "</small></span>" +
+          '<span class="chip">' + esc(c.nivel) + "</span></button></li>";
+      }).join("") + "</ul>" : '<p class="vacio-lista">Ninguna clienta coincide. Pruebe con otra búsqueda o cree una nueva.</p>'));
+    $("#buscar").addEventListener("input", function () { T.filtro = this.value; var pos = this.selectionStart; pintar(); var b = $("#buscar"); b.focus(); b.setSelectionRange(pos, pos); });
+    $("#tj-nueva").addEventListener("click", nuevaClienta);
+    $$(".fila[data-c]").forEach(function (b) { b.addEventListener("click", function () { fichaClienta(clientaPorId(b.getAttribute("data-c"))); }); });
+  }
+
+  function nuevaClienta() {
+    abrirHoja("Nueva clienta",
+      '<label class="campo"><span>Nombre</span><input id="nc-nombre" autocomplete="off"></label>' +
+      '<label class="campo"><span>Teléfono (opcional)</span><input id="nc-tel" type="tel" inputmode="tel"><small>Con él, sus pedidos del catálogo se asocian solos a su tarjeta.</small></label>',
+      '<button class="boton ancho" id="nc-crear">Crear tarjeta</button>');
+    $("#nc-crear").addEventListener("click", async function () {
+      var n = $("#nc-nombre").value.trim(); if (!n) { $("#nc-nombre").focus(); return; }
+      this.disabled = true; this.textContent = "Creando…";
+      try {
+        var r = await tj("crear", { nombre: n, telefono: $("#nc-tel").value.trim() });
+        cerrarHoja(); await cargarTarjetas(); aviso("Tarjeta creada.");
+        var c = clientaPorId(r.cliente.id); if (c) fichaClienta(c);
+      } catch (e) { aviso(e.message, 8000); this.disabled = false; this.textContent = "Crear tarjeta"; }
+    });
+  }
+
+  function fichaClienta(c) {
+    var premios = T.datos.premios || [];
+    var hitos = premios.filter(function (p) { return p.tipo === "hito" && c.logros.indexOf(p.nombre) < 0; });
+    var canjeables = premios.filter(function (p) { return p.tipo === "consumible"; });
+    var enlace = c.codigo ? enlaceTarjeta(c) : "";
+    abrirHoja(c.nombre,
+      '<div class="dos"><div><b style="font-size:28px">' + c.sellos + '</b><br><span class="nota">sellos</span></div><div><b>' + esc(c.nivel) + "</b><br><span class=\"nota\">" + String(c.gastado).replace(".", ",") + " USD gastados</span></div></div>" +
+      (enlace ? '<div class="bloque"><b>Enlace de su tarjeta</b><code style="word-break:break-all">' + esc(enlace) + '</code><div class="fila-accion"><button class="boton pequeno" id="cf-copiar">Copiar</button>' +
+        '<a class="boton secundario pequeno" style="color:var(--texto);border-color:var(--negro)" target="_blank" rel="noopener" href="' + esc(enlace) + '">Abrir</a></div></div>' : "") +
+      '<div class="fila-edit"><label class="campo"><span>Teléfono</span><input id="cf-tel" type="tel" value="' + esc(c.telefono) + '"></label><button class="boton pequeno" id="cf-guardar-tel" style="min-height:48px">Guardar</button></div>' +
+      '<p class="nota">Logros: ' + (c.logros.length ? esc(c.logros.join(", ")) : "ninguno todavía") + " · Compras: " + c.compras + (c.ultima ? " · Última: " + esc(c.ultima) : "") + "</p>" +
+      '<section class="bloque"><b>Registrar una compra</b><label class="campo"><span>Producto</span><input id="cf-prod" placeholder="Ej.: 12 polaroids"></label>' +
+      '<div class="dos"><label class="campo"><span>Monto USD</span><input id="cf-monto" inputmode="decimal"></label><label class="campo"><span>Nota (opcional)</span><input id="cf-nota" placeholder="Ej.: Feria"></label></div>' +
+      '<button class="boton pequeno" id="cf-compra">Registrar compra</button></section>' +
+      '<section class="bloque"><b>Dar un logro</b>' + (hitos.length ? '<div class="fila-edit"><label class="campo"><span>Logro</span><select id="cf-logro">' +
+        hitos.map(function (h) { return "<option>" + esc(h.nombre) + "</option>"; }).join("") + '</select></label><button class="boton pequeno" id="cf-dar" style="min-height:48px">Dar</button></div>' : '<p class="nota">Ya tiene todos los logros del catálogo de premios.</p>') + "</section>" +
+      '<section class="bloque"><b>Canjear un premio</b>' + (canjeables.length ? '<div class="fila-edit"><label class="campo"><span>Premio</span><select id="cf-premio">' +
+        canjeables.map(function (p) { return '<option value="' + esc(p.nombre) + '" data-s="' + p.costo + '"' + (p.costo > c.sellos ? " disabled" : "") + ">" + esc(p.nombre) + " · " + p.costo + " sellos</option>"; }).join("") +
+        '</select></label><button class="boton pequeno" id="cf-canjear" style="min-height:48px">Canjear</button></div>' : '<p class="nota">No hay premios canjeables activos.</p>') + "</section>" +
+      (c.canjes.length ? '<p class="nota">Canjes: ' + c.canjes.map(function (x) { return esc(x.premio) + " (" + x.sellos + ", " + esc(x.fecha) + ")"; }).join(" · ") + "</p>" : ""));
+    var ocupado = async function (boton, fn, ok) {
+      boton.disabled = true;
+      try { await fn(); await cargarTarjetas(); var n = clientaPorId(c.id); cerrarHoja(); if (n) fichaClienta(n); aviso(ok); }
+      catch (e) { aviso(e.message, 8000); boton.disabled = false; }
+    };
+    if ($("#cf-copiar")) $("#cf-copiar").addEventListener("click", function () {
+      if (navigator.share) navigator.share({ title: "Su tarjeta ImpresionA", url: enlace }).catch(function () {});
+      else if (navigator.clipboard) navigator.clipboard.writeText(enlace).then(function () { aviso("Enlace copiado."); });
+    });
+    $("#cf-guardar-tel").addEventListener("click", function () {
+      var v = $("#cf-tel").value.trim();
+      ocupado(this, function () { return tj("telefono", { id: c.id, telefono: v }); }, "Teléfono guardado.");
+    });
+    $("#cf-compra").addEventListener("click", function () {
+      var m = num($("#cf-monto").value), pr = $("#cf-prod").value.trim();
+      if (!pr) { $("#cf-prod").focus(); return; }
+      if (!(m > 0)) { $("#cf-monto").focus(); aviso("Escriba el monto en USD."); return; }
+      ocupado(this, function () { return tj("compra", { id: c.id, producto: pr, monto: m, notas: $("#cf-nota").value.trim() }); }, "Compra registrada.");
+    });
+    if ($("#cf-dar")) $("#cf-dar").addEventListener("click", function () {
+      var l = $("#cf-logro").value;
+      ocupado(this, function () { return tj("logro", { id: c.id, logro: l }); }, "Logro «" + l + "» dado.");
+    });
+    if ($("#cf-canjear")) $("#cf-canjear").addEventListener("click", function () {
+      var o = $("#cf-premio").selectedOptions[0];
+      if (!o || o.disabled) { aviso("No tiene sellos suficientes para ese premio."); return; }
+      if (!confirm("¿Canjear «" + o.value + "» por " + o.getAttribute("data-s") + " sellos?")) return;
+      var boton = this;
+      ocupado(boton, function () { return tj("canje", { id: c.id, premio: o.value, sellos: +o.getAttribute("data-s") }); }, "Premio canjeado.");
+    });
+  }
+
   /* ---------- menú ---------- */
   $("#menu").addEventListener("click", function () {
     abrirHoja("Opciones",
@@ -727,7 +978,7 @@
   /* ---------- arranque ---------- */
   if (!token) { pintarConectar(); return; }
   $("#app").innerHTML = '<div class="envoltura"><div class="panel"><div class="esqueleto"></div><div class="esqueleto"></div><div class="esqueleto"></div></div></div>';
-  try { await cargar(); pintar(); }
+  try { await cargar(); pintar(); if (T.clave && C.tarjeta_api) cargarTarjetas(); }
   catch (e) {
     if (e.status === 401) { escribir("gestion.token", null); token = null; pintarConectar(e.message); }
     else { pub("mal", "Sin conexión"); $("#app").innerHTML = '<div class="conectar"><ul class="errores"><li>' + esc(e.message) + '</li></ul><button class="boton ancho" onclick="location.reload()">Reintentar</button></div>'; }

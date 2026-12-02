@@ -419,7 +419,7 @@
       (sug ? '<div class="sugerencia"><span>💡 Si lo pide como combo <b>«' + esc(sug.combo.nombre) + "»</b> ahorra <b>" + cup(sug.ahorro) + "</b>.</span>" +
         '<button class="boton" id="usar-combo">Cambiar al combo</button></div>' : "") +
       '<fieldset class="grupo"><legend>Entrega</legend><div class="opciones">' + entregas + "</div></fieldset>" +
-      '<p class="nota">Los campos sin «(opcional)» son obligatorios.</p>' +
+      '<p class="nota">Los campos sin «(opcional)» son obligatorios. Con su teléfono le sumamos los sellos de su tarjeta de fidelidad ImpresionA.</p>' +
       '<label class="campo"><span>Su nombre</span><input id="c-nombre" autocomplete="name" required value="' + esc(CLIENTE.nombre || "") + '" maxlength="60"></label>' +
       '<label class="campo"><span>Su teléfono</span><input id="c-tel" type="tel" inputmode="tel" autocomplete="tel" required value="' + esc(CLIENTE.tel || "") + '" maxlength="20"></label>' +
       (dom ? '<label class="campo"><span>Dirección de entrega</span><textarea id="c-dir" autocomplete="street-address" required maxlength="200" placeholder="Calle, número, entre calles, municipio">' + esc(CLIENTE.dir || "") + "</textarea></label>" : "") +
@@ -496,7 +496,8 @@
     if (incompleta) { aviso("Complete los datos de «" + P[incompleta.id].nombre + "»"); return; }
 
     var t = calcular();
-    var m = ["Holaa, quiero hacer este pedido desde el catálogo 🧾 " + numeroPedido(), "", "Entonces sería:"];
+    var numero = numeroPedido();
+    var m = ["Holaa, quiero hacer este pedido desde el catálogo 🧾 " + numero, "", "Entonces sería:"];
     t.filas.forEach(function (f) {
       var v = varianteDe(f.l);
       m.push(f.importe + " - " + (f.l.q > 1 ? f.l.q + " x " : "") + v.vale);
@@ -517,6 +518,18 @@
     if (detalles.length) m.push("📝 Detalles:", detalles.join("\n"));
     if (S.nota) m.push("💬 Nota: " + S.nota.replace(/\s*\n\s*/g, " "));
     var url = "https://api.whatsapp.com/send?phone=" + N.whatsapp + "&text=" + encodeURIComponent(m.join("\n"));
+    // Copia del pedido para la tarjeta de fidelidad: queda pendiente hasta que Daniel la aprueba.
+    // sendBeacon no espera respuesta ni retrasa la apertura de WhatsApp; si falla, el pedido sigue igual.
+    if (N.tarjeta_api && navigator.sendBeacon) {
+      try {
+        navigator.sendBeacon(N.tarjeta_api, new Blob([JSON.stringify({
+          accion: "pedido", pedido: numero, nombre: CLIENTE.nombre, telefono: CLIENTE.tel,
+          lineas: t.filas.map(function (f) {
+            return { vale: varianteDe(f.l).vale, nombre: nombreLinea(f.l), q: f.l.q, cup: f.importe, ex: !!f.l.ex };
+          })
+        })], { type: "text/plain;charset=utf-8" }));
+      } catch (e) { /* sin copia para la tarjeta; el pedido por WhatsApp no se ve afectado */ }
+    }
     // El pedido ya va en el mensaje: se vacía el carrito para que el próximo pedido empiece de cero.
     S = { lineas: [], entrega: S.entrega };
     guardar();

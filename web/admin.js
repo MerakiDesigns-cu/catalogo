@@ -4,6 +4,8 @@
    GitHub Actions reconstruye la web en uno o dos minutos. Sin servidor y sin dependencias. */
 (async function () {
   "use strict";
+  // Contra el "clickjacking": la app no funciona dentro de un marco de otra web.
+  if (window.top !== window.self) { document.body.textContent = "Abra la app de gestión directamente."; return; }
   var C = window.CAT, REPO = C.repo, API = "https://api.github.com/repos/" + REPO;
   var WEB = C.url || "../";
   var $ = function (s, r) { return (r || document).querySelector(s); };
@@ -110,7 +112,7 @@
   function fotoUrl(n) {
     if (!n) return "";
     if (S.locales[n]) return S.locales[n];
-    return WEB + "img/mini/" + n + ".webp";
+    return "../img/mini/" + n + ".webp";
   }
   function procesarFoto(archivo) {
     return new Promise(function (ok, mal) {
@@ -981,6 +983,7 @@
   try { await cargar(); pintar(); if (T.clave && C.tarjeta_api) cargarTarjetas(); }
   catch (e) {
     if (e.status === 401) { escribir("gestion.token", null); token = null; pintarConectar(e.message); }
-    else { pub("mal", "Sin conexión"); $("#app").innerHTML = '<div class="conectar"><ul class="errores"><li>' + esc(e.message) + '</li></ul><button class="boton ancho" onclick="location.reload()">Reintentar</button></div>'; }
+    else { pub("mal", "Sin conexión"); $("#app").innerHTML = '<div class="conectar"><ul class="errores"><li>' + esc(e.message) + '</li></ul><button class="boton ancho" id="reintentar">Reintentar</button></div>';
+      $("#reintentar").addEventListener("click", function () { location.reload(); }); }
   }
 })();

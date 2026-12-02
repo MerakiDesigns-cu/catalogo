@@ -16,7 +16,8 @@
   var mini = function (f) { return C.miniaturas ? "img/mini/" + f + ".webp" : img(f); };
   var fotoTarjeta = function (f) { return 'src="' + mini(f) + '"'; };
 
-  var P = {}, CATS = {};
+  // Sin prototipo: un enlace como #constructor o #__proto__ no se confunde con un producto.
+  var P = Object.create(null), CATS = Object.create(null);
   C.productos.forEach(function (p) { P[p.id] = p; });
   C.categorias.forEach(function (c) { CATS[c.id] = c; });
 
@@ -550,7 +551,8 @@
 
   /* ---------- rutas ---------- */
   function ruta() {
-    var h = decodeURIComponent(location.hash.slice(1));
+    var h = location.hash.slice(1);
+    try { h = decodeURIComponent(h); } catch (e) { h = ""; }   // un enlace mal formado (#%) no rompe la página
     if (!h || CATS[h]) { quitarHoja(); pintarBarra(); return; }
     if (h === "pedido") { abrirPedido(); pintarBarra(); return; }
     var partes = h.split("/");

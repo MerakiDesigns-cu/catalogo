@@ -288,7 +288,6 @@
       var igual = S.lineas.filter(function (l) { return l.k === k; })[0];
       if (igual) igual.q = Math.min(99, igual.q + st.q);
       else S.lineas.push({ k: k, id: p.id, vi: st.vi, ex: st.ex && !!p.v[st.vi].ex, q: st.q, datos: datos });
-      S.enviado = false;
       guardar();
       if (linea) { quitarHoja(); abrirPedido(); }
       else { cerrar(); aviso("Añadido al pedido ✓"); }
@@ -386,16 +385,14 @@
       '<label class="campo"><span>Su nombre</span><input id="c-nombre" autocomplete="name" value="' + esc(CLIENTE.nombre || "") + '" maxlength="60"></label>' +
       '<label class="campo"><span>Su teléfono</span><input id="c-tel" type="tel" inputmode="tel" autocomplete="tel" value="' + esc(CLIENTE.tel || "") + '" maxlength="20"></label>' +
       (dom ? '<label class="campo"><span>Dirección de entrega</span><textarea id="c-dir" autocomplete="street-address" maxlength="200" placeholder="Calle, número, entre calles, municipio">' + esc(CLIENTE.dir || "") + "</textarea></label>" : "") +
-      '<label class="campo"><span>¿Para cuándo lo necesita? (opcional)</span><input id="c-cuando" maxlength="60" placeholder="Ej.: el sábado 14" value="' + esc(S.cuando || "") + '"></label>' +
       '<label class="campo"><span>Nota (opcional)</span><textarea id="c-nota" maxlength="300">' + esc(S.nota || "") + "</textarea></label>" +
       '<div class="totales"><div><span>Productos (' + t.piezas + ")</span><span>" + cup(t.total) + "</span></div>" +
       "<div><span>" + (dom ? "Envío" : "Recogida") + "</span><span>" + (dom ? "a confirmar" : "sin coste") + "</span></div>" +
       '<div class="total"><span>Total</span><span>' + cup(t.total) + "</span></div></div>" +
-      '<ul class="avisos"><li>Plazo: de 2 a 4 días. Express: el mismo día en que se confirma.</li>' +
+      '<ul class="avisos"><li>Plazo: de 2 a 4 días.</li>' +
       "<li>Antes de imprimir le enviamos una vista previa para su aprobación.</li>" +
       "<li>Pago: la mitad por transferencia al aprobar la vista previa y la otra mitad al recibir.</li>" +
-      (dom ? "<li>El envío se cobra aparte según la distancia; se lo confirmamos antes de salir.</li>" : "") + "</ul>" +
-      (S.enviado ? '<div class="enviado"><b>¿Ya nos envió el pedido por WhatsApp?</b><span>Le responderemos enseguida. Si ya está enviado, puede vaciar el pedido.</span><button class="boton" id="vaciar">Vaciar el pedido</button></div>' : "");
+      (dom ? "<li>El envío se cobra aparte según la distancia; se lo confirmamos antes de salir.</li>" : "") + "</ul>";
 
     pie.innerHTML = '<button class="boton ancho" id="enviar">Enviar pedido por WhatsApp · ' + cup(t.total) + "</button>";
 
@@ -405,11 +402,11 @@
         b.addEventListener("click", function () {
           l.q += +b.getAttribute("data-mas");
           if (l.q < 1) S.lineas = S.lineas.filter(function (x) { return x !== l; });
-          S.enviado = false; guardar(); pintarPedido();
+          guardar(); pintarPedido();
         });
       });
       $("[data-quitar]", li).addEventListener("click", function () {
-        S.lineas = S.lineas.filter(function (x) { return x !== l; }); S.enviado = false; guardar(); pintarPedido();
+        S.lineas = S.lineas.filter(function (x) { return x !== l; }); guardar(); pintarPedido();
       });
       $("[data-editar]", li).addEventListener("click", function () {
         quitarHoja(); abrirProducto(l.id, l.vi, l.k);
@@ -419,11 +416,8 @@
     $$('input[name="entrega"]').forEach(function (r) {
       r.addEventListener("change", function () { recordar(); S.entrega = r.value; guardar(); pintarPedido(); });
     });
-    ["#c-nombre", "#c-tel", "#c-dir", "#c-cuando", "#c-nota"].forEach(function (s) {
+    ["#c-nombre", "#c-tel", "#c-dir", "#c-nota"].forEach(function (s) {
       var e = $(s); if (e) e.addEventListener("input", recordar);
-    });
-    if ($("#vaciar")) $("#vaciar").addEventListener("click", function () {
-      S = { lineas: [], entrega: S.entrega }; guardar(); cerrar(); aviso("Pedido vaciado");
     });
     $("#enviar").addEventListener("click", enviar);
   }
@@ -433,7 +427,7 @@
     if (v("#c-nombre") !== null) CLIENTE.nombre = v("#c-nombre");
     if (v("#c-tel") !== null) CLIENTE.tel = v("#c-tel");
     if (v("#c-dir") !== null) CLIENTE.dir = v("#c-dir");
-    S.cuando = v("#c-cuando") || ""; S.nota = v("#c-nota") || "";
+    S.nota = v("#c-nota") || "";
     escribir("impresiona.cliente", CLIENTE); escribir("impresiona.pedido", S);
   }
 
@@ -459,8 +453,7 @@
     if (incompleta) { aviso("Complete los datos de «" + P[incompleta.id].nombre + "»"); return; }
 
     var t = calcular();
-    if (!S.numero || !S.enviado) S.numero = numeroPedido();
-    var m = ["Holaa, quiero hacer este pedido desde el catálogo 🧾 " + S.numero, "", "Entonces sería:"];
+    var m = ["Holaa, quiero hacer este pedido desde el catálogo 🧾 " + numeroPedido(), "", "Entonces sería:"];
     t.filas.forEach(function (f) {
       var v = varianteDe(f.l);
       m.push(f.importe + " - " + (f.l.q > 1 ? f.l.q + " x " : "") + v.vale);
@@ -475,15 +468,18 @@
     }
     m.push("👤 Nombre: " + CLIENTE.nombre);
     m.push("📱: " + CLIENTE.tel);
-    if (S.cuando) m.push("🗓️ Lo necesito para: " + S.cuando);
     var detalles = S.lineas.filter(function (l) { return l.datos.length; }).map(function (l) {
       return "• " + nombreLinea(l) + ": " + l.datos.map(function (d) { return d.et + ": " + d.v; }).join("; ");
     });
     if (detalles.length) m.push("📝 Detalles:", detalles.join("\n"));
     if (S.nota) m.push("💬 Nota: " + S.nota.replace(/\s*\n\s*/g, " "));
     var url = "https://api.whatsapp.com/send?phone=" + N.whatsapp + "&text=" + encodeURIComponent(m.join("\n"));
-    S.enviado = true; guardar();
-    pintarPedido();
+    // El pedido ya va en el mensaje: se vacía el carrito para que el próximo pedido empiece de cero.
+    S = { lineas: [], entrega: S.entrega };
+    guardar();
+    abiertaPorNosotros = false;
+    history.replaceState(null, "", location.pathname + location.search);
+    quitarHoja();
     location.href = url;
   }
 

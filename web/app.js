@@ -74,12 +74,24 @@
   function masBarato(p) {
     return p.v.reduce(function (a, b) { return b.cup < a.cup ? b : a; });
   }
+  // "30×45 cm (XL)" → "XL"; si no hay paréntesis, el nombre entero ("12 stickers").
+  function nombreCorto(n) { var m = /\(([^)]+)\)/.exec(n || ""); return m ? m[1] : n; }
+  // Al abrir un producto sin opción elegida, sale marcada la que está en oferta.
+  function opcionInicial(p) {
+    var b = masBarato(p);
+    if (pct(b)) return p.v.indexOf(b);
+    for (var i = 0; i < p.v.length; i++) if (p.v[i].antes) return i;
+    return 0;
+  }
   function tarjeta(p) {
-    var v = masBarato(p), ofertas = p.v.some(function (x) { return x.antes; });
+    var v = masBarato(p), ofertas = p.v.filter(function (x) { return x.antes; });
+    var maximo = Math.max.apply(null, ofertas.map(pct).concat(0));
     var pild = p.agotado ? '<span class="pildora gris">Agotado</span>'
       : pct(v) ? '<span class="pildora">Ahorra ' + pct(v) + " %</span>"
-      : ofertas ? '<span class="pildora">Oferta</span>' : "";
-    return '<a class="tarjeta' + (p.agotado ? " agotado" : "") + '" href="#' + p.id + '" data-buscar="' +
+      : ofertas.length === 1 ? '<span class="pildora">Oferta en ' + esc(nombreCorto(ofertas[0].n)) + "</span>"
+      : ofertas.length ? '<span class="pildora">Ahorra hasta ' + maximo + " %</span>" : "";
+    var oferta = !p.agotado && ofertas.length;
+    return '<a class="tarjeta' + (p.agotado ? " agotado" : "") + (oferta ? " oferta" : "") + '" href="#' + p.id + '" data-buscar="' +
       esc(norm(p.nombre + " " + p.desc + " " + CATS[p.cat].nombre)) + '">' +
       '<div class="marco"><img class="foto" ' + fotoTarjeta(p.foto) + ' alt="" loading="lazy" decoding="async" width="480" height="480">' + pild +
       (p.agotado ? "" : '<span class="mas" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>') +
@@ -257,7 +269,7 @@
     if (!p) return false;
     var linea = editar ? S.lineas.filter(function (l) { return l.k === editar; })[0] : null;
     var st = {
-      vi: linea ? linea.vi : Math.min(vi || 0, p.v.length - 1),
+      vi: linea ? linea.vi : vi == null ? opcionInicial(p) : Math.min(vi, p.v.length - 1),
       ex: linea ? !!linea.ex : false,
       q: linea ? linea.q : 1,
       datos: linea ? linea.datos : []
@@ -266,8 +278,8 @@
 
     var opciones = p.v.length > 1 ? '<fieldset class="grupo"><legend>Elija una opción</legend><div class="opciones">' +
       p.v.map(function (v, i) {
-        return '<label><input type="radio" name="vi" value="' + i + '"' + (i === st.vi ? " checked" : "") + "><span>" + esc(v.n) +
-          "<small>" + cup(v.cup) + "</small></span></label>";
+        return '<label><input type="radio" name="vi" value="' + i + '"' + (i === st.vi ? " checked" : "") + "><span" + (v.antes ? ' class="con-oferta"' : "") + ">" + esc(v.n) +
+          "<small>" + cup(v.cup) + (v.antes ? " <em>−" + pct(v) + " %</em>" : "") + "</small></span></label>";
       }).join("") + "</div></fieldset>" : "";
     var campos = (p.campos || []).map(function (f) {
       return '<label class="campo" data-campo="' + esc(f.id) + '"><span>' + esc(f.etiqueta) + (f.requerido ? "" : "") + "</span>" +
@@ -556,7 +568,7 @@
     if (!h || CATS[h]) { quitarHoja(); pintarBarra(); return; }
     if (h === "pedido") { abrirPedido(); pintarBarra(); return; }
     var partes = h.split("/");
-    if (!abrirProducto(partes[0], +(partes[1] || 0))) quitarHoja();
+    if (!abrirProducto(partes[0], partes[1] ? +partes[1] : null)) quitarHoja();
     pintarBarra();
   }
 

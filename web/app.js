@@ -86,17 +86,44 @@
   function tarjeta(p) {
     var v = masBarato(p), ofertas = p.v.filter(function (x) { return x.antes; });
     var maximo = Math.max.apply(null, ofertas.map(pct).concat(0));
-    var pild = p.agotado ? '<span class="pildora gris">Agotado</span>'
-      : pct(v) ? '<span class="pildora">Ahorra ' + pct(v) + " %</span>"
-      : ofertas.length === 1 ? '<span class="pildora">Oferta en ' + esc(nombreCorto(ofertas[0].n)) + "</span>"
-      : ofertas.length ? '<span class="pildora">Ahorra hasta ' + maximo + " %</span>" : "";
+    // "Agotado" va sobre la foto; la etiqueta de oferta va bajo el precio para no tapar el diseño.
+    var pild = p.agotado ? '<span class="pildora gris">Agotado</span>' : "";
+    var etiqueta = p.agotado ? ""
+      : pct(v) ? "Ahorra " + pct(v) + " %"
+      : ofertas.length === 1 ? "Oferta en " + esc(nombreCorto(ofertas[0].n))
+      : ofertas.length ? "Ahorra hasta " + maximo + " %" : "";
     var oferta = !p.agotado && ofertas.length;
     return '<a class="tarjeta' + (p.agotado ? " agotado" : "") + (oferta ? " oferta" : "") + '" href="#' + p.id + '" data-buscar="' +
       esc(norm(p.nombre + " " + p.desc + " " + CATS[p.cat].nombre)) + '">' +
       '<div class="marco"><img class="foto" ' + fotoTarjeta(p.foto) + ' alt="" loading="lazy" decoding="async" width="480" height="480">' + pild +
       (p.agotado ? "" : '<span class="mas" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>') +
-      '</div><div class="info"><h3>' + esc(p.nombre) + "</h3>" + precioHTML(v, p.v.length > 1) + "</div>" +
+      '</div><div class="info"><h3>' + esc(p.nombre) + "</h3>" + precioHTML(v, p.v.length > 1) +
+      (etiqueta ? '<span class="pildora en-tarjeta">' + etiqueta + "</span>" : "") + "</div>" +
       "</a>";
+  }
+
+  // Encabezados animados: cada dibujo se descarga solo cuando su sección se acerca, y la animación
+  // arranca una sola vez, cuando ya se ve la mitad. Sin IntersectionObserver, se muestra quieto.
+  function encabezadosAnimados() {
+    $$(".cabecera-animada").forEach(animarCabecera);
+  }
+  function animarCabecera(cab) {
+    var caja = $(".anim", cab);
+    function cargar() {
+      return fetch(caja.getAttribute("data-svg")).then(function (r) { return r.ok ? r.text() : ""; })
+        .then(function (t) { caja.innerHTML = t; }).catch(function () {});
+    }
+    if (!("IntersectionObserver" in window)) { cargar().then(function () { cab.classList.add("quieta"); }); return; }
+    var cargando = null;
+    var cerca = new IntersectionObserver(function (es) {
+      if (es[0].isIntersecting && !cargando) { cargando = cargar(); cerca.disconnect(); }
+    }, { rootMargin: "600px 0px" });
+    var visto = new IntersectionObserver(function (es) {
+      if (!es[0].isIntersecting) return;
+      visto.disconnect();
+      (cargando || (cargando = cargar())).then(function () { cab.classList.add("ver"); });
+    }, { threshold: 0.5 });
+    cerca.observe(cab); visto.observe(cab);
   }
 
   function pintarInicio() {
@@ -132,12 +159,19 @@
           "<h3>¿No está su serie o película?</h3><p>Se lo hacemos por encargo en 30×45 cm.</p>" +
           '<span class="boton pequeno">Pedir por encargo</span></a>'
         : "";
-      secciones.push('<section class="seccion" id="' + c.id + '"><header>' +
-        "<div><h2>" + esc(c.nombre) + "</h2><p>" + esc(c.texto) + "</p></div></header>" +
+      // Con "animacion" en la categoría, el encabezado es el dibujo animado img/<animacion>.svg con el texto
+      // debajo; el título queda solo para lectores de pantalla.
+      var cabecera = c.animacion && /^[a-z0-9-]+$/.test(c.animacion)
+        ? '<header class="cabecera-animada"><h2 class="sr">' + esc(c.nombre) + "</h2>" +
+          '<div class="anim" data-svg="img/' + c.animacion + '.svg" aria-hidden="true"></div>' +
+          '<p class="anim-texto">' + esc(c.texto) + "</p></header>"
+        : "<header><div><h2>" + esc(c.nombre) + "</h2><p>" + esc(c.texto) + "</p></div></header>";
+      secciones.push('<section class="seccion" id="' + c.id + '">' + cabecera +
         '<div class="rejilla">' + ps.map(tarjeta).join("") + extra + "</div></section>");
     });
     $("#chips").innerHTML = chips.join("");
     $("#catalogo").innerHTML = secciones.join("");
+    encabezadosAnimados();
 
     $("#nota-resenas").textContent = "★ " + String(r.nota.toFixed(1)).replace(".", ",") + " de media en " + r.total + " reseñas";
     $("#resenas").innerHTML = r.destacadas.filter(function (x) { return x.estrellas >= 4; }).map(function (x) {

@@ -158,9 +158,10 @@ a { color: inherit; }
 /* Productos en oferta: marco naranja y la etiqueta da un pequeño meneo cada pocos segundos.
    Solo se mueve la etiqueta (no la tarjeta entera) para no marear ni dificultar la lectura. */
 .tarjeta.oferta { box-shadow: 0 0 0 3px var(--naranja); }
-.tarjeta.oferta .pildora { max-width: calc(100% - 20px); letter-spacing: 0; padding: 2px 7px; line-height: 1.3; animation: meneo 4.5s ease-in-out 1s infinite; transform-origin: 50% 60%; }
-.rejilla > .tarjeta.oferta:nth-child(3n+2) .pildora { animation-delay: 2.5s; }
-.rejilla > .tarjeta.oferta:nth-child(3n) .pildora { animation-delay: 3.8s; }
+.pildora.en-tarjeta { position: static; justify-self: start; margin-top: 2px; letter-spacing: 0; padding: 2px 8px; line-height: 1.3; }
+.tarjeta.oferta .pildora.en-tarjeta { animation: meneo 4.5s ease-in-out 1s infinite; transform-origin: 50% 60%; }
+.rejilla > .tarjeta.oferta:nth-child(3n+2) .pildora.en-tarjeta { animation-delay: 2.5s; }
+.rejilla > .tarjeta.oferta:nth-child(3n) .pildora.en-tarjeta { animation-delay: 3.8s; }
 @keyframes meneo {
   0%, 84%, 100% { transform: none; }
   86% { transform: rotate(-7deg) scale(1.08); }
@@ -168,7 +169,7 @@ a { color: inherit; }
   92% { transform: rotate(-4deg) scale(1.04); }
   95% { transform: rotate(2deg); }
 }
-@media (prefers-reduced-motion: reduce) { .tarjeta.oferta .pildora { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .tarjeta.oferta .pildora.en-tarjeta { animation: none; } }
 .tarjeta.agotado .foto { filter: grayscale(1); opacity: .55; }
 .marco { position: relative; }
 /* El "+" va sobre la esquina de la foto: el nombre usa todo el ancho de la tarjeta. */
@@ -326,6 +327,83 @@ a { color: inherit; }
 .pildora.en-linea { position: static; display: inline-block; margin-top: 6px; }
 .enlace-diseno { margin-top: 22px; }
 .pie.corto { padding-bottom: 40px; }
+
+/* ---------- Animación de Emprendimientos ----------
+   Se reproduce una sola vez, al llegar a la sección (app.js añade .ver).
+   Letras: caen y rebotan estirándose al caer y aplastándose al tocar suelo.
+   Manos: entran de lados opuestos, se estiran con la velocidad y se pasan un poco antes de asentarse.
+   Maletín: tapa y base chocan en el centro, se aplastan y el cierre aparece con un salto. */
+/* Encabezado animado de sección (común a todas): dibujo centrado y su texto debajo, sin recuadro.
+   El hueco tiene su alto desde el principio, así la página no salta cuando llega el dibujo. */
+.seccion > header.cabecera-animada { display: block; text-align: center; margin: 0 auto 18px; max-width: 460px; }
+.cabecera-animada .anim { width: 100%; aspect-ratio: 390 / 175; }
+.cabecera-animada .anim svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.cabecera-animada .anim g { transform-box: fill-box; }
+/* Siempre en una línea: en pantallas estrechas la letra se reduce un poco (hasta ~13 px en un móvil de 375). */
+.seccion > header.cabecera-animada { max-width: none; }
+.cabecera-animada .anim { max-width: 460px; margin: 0 auto; }
+.anim-texto { margin: 2px auto 0; white-space: nowrap; color: var(--suave); font-size: min(15px, calc((100vw - 32px) / 27)); opacity: 0; }
+.ver .anim-texto { animation: anim-texto .7s cubic-bezier(.2, .7, .2, 1) 2.45s both; }
+@keyframes anim-texto { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.emp-letra, .emp-mano, .emp-tapa, .emp-base, .emp-cierre { opacity: 0; }
+.cabecera-animada.quieta * { opacity: 1; }
+.ver .emp-letra { transform-origin: 50% 100%; animation: emp-cae .9s cubic-bezier(.3, 0, .3, 1) calc(var(--i) * 55ms) both; }
+.ver .emp-arriba { transform-origin: 100% 50%; animation: emp-izq .95s cubic-bezier(.2, .7, .2, 1) .75s both, emp-abraza-arriba .5s ease-in-out 2.05s; }
+.ver .emp-abajo { transform-origin: 0 50%; animation: emp-der .95s cubic-bezier(.2, .7, .2, 1) .85s both, emp-abraza-abajo .5s ease-in-out 2.05s; }
+.ver .emp-tapa { transform-origin: 100% 100%; animation: emp-tapa .75s cubic-bezier(.25, .6, .3, 1) 1.45s both; }
+.ver .emp-base { transform-origin: 0 0; animation: emp-base .75s cubic-bezier(.25, .6, .3, 1) 1.45s both; }
+.ver .emp-maletin { transform-origin: 50% 100%; animation: emp-choque .45s ease-out 1.95s; }
+.ver .emp-cierre { transform-origin: 50% 50%; animation: emp-pop .55s cubic-bezier(.3, 1.6, .5, 1) 2.2s both; }
+@keyframes emp-cae {
+  0% { opacity: 0; transform: translateY(-46px) scale(.85, 1.35); }
+  35% { opacity: 1; }
+  55% { transform: translateY(0) scale(1.28, .68); }
+  72% { transform: translateY(-7px) scale(.93, 1.1); }
+  86% { transform: translateY(0) scale(1.06, .95); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes emp-izq {
+  0% { opacity: 0; transform: translateX(-150px) skewX(-14deg) scaleX(1.35); }
+  30% { opacity: 1; }
+  62% { transform: translateX(9px) skewX(8deg) scaleX(.9); }
+  82% { transform: translateX(-3px) skewX(-2deg) scaleX(1.02); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes emp-der {
+  0% { opacity: 0; transform: translateX(150px) skewX(14deg) scaleX(1.35); }
+  30% { opacity: 1; }
+  62% { transform: translateX(-9px) skewX(-8deg) scaleX(.9); }
+  82% { transform: translateX(3px) skewX(2deg) scaleX(1.02); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes emp-tapa {
+  0% { opacity: 0; transform: translate(-80px, -10px) scaleX(1.3) rotate(-8deg); }
+  40% { opacity: 1; }
+  70% { transform: translate(3px, 0) scaleX(.92) rotate(2deg); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes emp-base {
+  0% { opacity: 0; transform: translate(80px, 10px) scaleX(1.3) rotate(8deg); }
+  40% { opacity: 1; }
+  70% { transform: translate(-3px, 0) scaleX(.92) rotate(-2deg); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes emp-choque {
+  0%, 100% { transform: none; }
+  30% { transform: scale(1.14, .82); }
+  60% { transform: scale(.95, 1.07) translateY(-3px); }
+}
+@keyframes emp-abraza-arriba { 0%, 100% { transform: none; } 45% { transform: translateY(4px) scaleX(1.03); } }
+@keyframes emp-abraza-abajo { 0%, 100% { transform: none; } 45% { transform: translateY(-4px) scaleX(1.03); } }
+@keyframes emp-pop {
+  0% { opacity: 0; transform: scale(0); }
+  60% { opacity: 1; transform: scale(1.6); }
+  100% { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .emp-letra, .emp-mano, .emp-tapa, .emp-base, .emp-cierre, .anim-texto { opacity: 1; }
+  .cabecera-animada * { animation: none !important; }
+}
 
 /* Quien pide reducir el movimiento salta sin desplazamiento animado */
 @media (prefers-reduced-motion: reduce) {

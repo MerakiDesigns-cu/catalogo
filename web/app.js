@@ -126,6 +126,23 @@
     cerca.observe(cab); visto.observe(cab);
   }
 
+  // Flechas de las filas deslizables (en el ordenador; en el móvil se desliza con el dedo).
+  function prepararFila(env) {
+    var fila = $(".fila", env), izq = $(".izq", env), der = $(".der", env);
+    function mover(signo) {
+      var quieto = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+      fila.scrollBy({ left: signo * fila.clientWidth * 0.85, behavior: quieto ? "auto" : "smooth" });
+    }
+    function estado() {
+      izq.disabled = fila.scrollLeft < 4;
+      der.disabled = fila.scrollLeft + fila.clientWidth > fila.scrollWidth - 4;
+    }
+    izq.addEventListener("click", function () { mover(-1); });
+    der.addEventListener("click", function () { mover(1); });
+    fila.addEventListener("scroll", estado, { passive: true });
+    estado();
+  }
+
   function pintarInicio() {
     var mensajes = (N.cintillo || []).map(esc);
     if (mensajes.length) {
@@ -166,12 +183,19 @@
           '<div class="anim" data-svg="img/' + c.animacion + '.svg" aria-hidden="true"></div>' +
           '<p class="anim-texto">' + esc(c.texto) + "</p></header>"
         : "<header><div><h2>" + esc(c.nombre) + "</h2><p>" + esc(c.texto) + "</p></div></header>";
-      secciones.push('<section class="seccion" id="' + c.id + '">' + cabecera +
-        '<div class="rejilla">' + ps.map(tarjeta).join("") + extra + "</div></section>");
+      var tarjetas = ps.map(tarjeta).join("") + extra;
+      // Con "fila": true, la sección es una sola fila que se desliza a los lados (las fotos que no se ven no se descargan).
+      var cuerpo = c.fila
+        ? '<div class="fila-envoltura"><button type="button" class="fila-flecha izq" aria-label="Ver anteriores" disabled>‹</button>' +
+          '<div class="rejilla fila">' + tarjetas + "</div>" +
+          '<button type="button" class="fila-flecha der" aria-label="Ver más">›</button></div>'
+        : '<div class="rejilla">' + tarjetas + "</div>";
+      secciones.push('<section class="seccion" id="' + c.id + '">' + cabecera + cuerpo + "</section>");
     });
     $("#chips").innerHTML = chips.join("");
     $("#catalogo").innerHTML = secciones.join("");
     encabezadosAnimados();
+    $$(".fila-envoltura").forEach(prepararFila);
 
     $("#nota-resenas").textContent = "★ " + String(r.nota.toFixed(1)).replace(".", ",") + " de media en " + r.total + " reseñas";
     $("#resenas").innerHTML = r.destacadas.filter(function (x) { return x.estrellas >= 4; }).map(function (x) {

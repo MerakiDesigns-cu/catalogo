@@ -240,8 +240,11 @@ def main():
         (SALIDA / salida).write_text(texto, encoding="utf-8")
         huella.update(texto.encode("utf-8"))
         print(f"{salida}: {len(texto.encode('utf-8')) // 1024} KB")
+    # Los logos van en la caché del móvil: si cambian, la versión también tiene que cambiar.
+    for logo in sorted((WEB / "logos").glob("*")):
+        huella.update(logo.read_bytes())
 
-    sw = (SALIDA / "sw.js").read_text(encoding="utf-8").replace("__VERSION__", huella.hexdigest()[:10])
+    sw =(SALIDA / "sw.js").read_text(encoding="utf-8").replace("__VERSION__", huella.hexdigest()[:10])
     (SALIDA / "sw.js").write_text(sw, encoding="utf-8")
     (SALIDA / ".nojekyll").write_text("", encoding="utf-8")
     print(f"Listo: {sum(1 for _ in SALIDA.rglob('*') if _.is_file())} archivos en _site/")

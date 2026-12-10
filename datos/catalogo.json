@@ -40,7 +40,7 @@
     { "id": "combos", "nombre": "Super Combos", "banner": "7ij9bah8iv", "texto": "Lo mejor de ImpresionA en un solo paquete y con descuento. Perfectos para regalar." },
     { "id": "fotografia", "nombre": "Fotografía", "banner": "sgsobcx7di", "texto": "Polaroids, fotos, carretes e imanes: sus recuerdos, en papel fotográfico." },
     { "id": "personalizados", "nombre": "Pósters personalizados", "banner": "w8kgvb45kh", "texto": "Una impresión única, hecha a su medida: una foto, un álbum, su película favorita o el cielo de una fecha especial." },
-    { "id": "posters-xl", "nombre": "Pósters XL en stock", "banner": "je3e5dt1an", "texto": "Pósters de 30×45 cm ya impresos y listos para llevar. Series, películas, anime, juegos, música y deportes." },
+    { "id": "posters-xl", "nombre": "Pósters XL en stock", "banner": "je3e5dt1an", "fila": true, "texto": "Pósters de 30×45 cm ya impresos y listos para llevar. Series, películas, anime, juegos, música y deportes." },
     { "id": "stickers", "nombre": "Stickers", "banner": "jdxz5e6zy3", "texto": "En papel fotográfico autoadhesivo, de 5, 7 y 10 cm. Sus fotos, logos o ilustraciones." },
     { "id": "emprendimientos", "nombre": "Emprendimientos", "banner": "g1a3gz16hl", "animacion": "emprendimientos", "texto": "Para llevar la imagen de su negocio al siguiente nivel." }
   ],
@@ -285,6 +285,56 @@
       "descripcion": "10 tarjetas de presentación impresas en cartulina bristol. Si aún no tiene el diseño, se lo hacemos.",
       "campos": [ { "id": "negocio", "etiqueta": "Nombre del negocio", "requerido": true } ],
       "usd": 1.5, "vale": "Tarjetas de Presentación (10u)"
+    },
+
+    {
+      "id": "tarjetas-50", "categoria": "emprendimientos",
+      "nombre": "50 tarjetas de presentación",
+      "foto": "50-tarjetas-bristol",
+      "descripcion": "50 tarjetas de presentación impresas en cartulina bristol. Si aún no tiene el diseño, se lo hacemos.",
+      "campos": [ { "id": "negocio", "etiqueta": "Nombre del negocio", "requerido": true } ],
+      "usd": 0, "vale": "Tarjetas de Presentación (50u)"
+    },
+
+    {
+      "id": "tarjetas-hilo", "categoria": "emprendimientos",
+      "nombre": "Tarjetas de presentación en cartulina de hilo",
+      "foto": "10-tarjetas-cartulina-hilo",
+      "descripcion": "Tarjetas de presentación impresas en cartulina de hilo, con textura. Si aún no tiene el diseño, se lo hacemos.",
+      "campos": [ { "id": "negocio", "etiqueta": "Nombre del negocio", "requerido": true } ],
+      "variantes": [
+        { "nombre": "10 tarjetas", "usd": 0, "vale": "Tarjetas de Presentación hilo (10u)" },
+        { "nombre": "50 tarjetas", "usd": 0, "vale": "Tarjetas de Presentación hilo (50u)", "foto": "50-tarjetas-cartulina-hilo" }
+      ]
+    },
+
+    {
+      "id": "exhibidor-acrilico", "categoria": "emprendimientos",
+      "nombre": "Exhibidor de acrílico",
+      "foto": "exhibidor-acrilico-8x5",
+      "descripcion": "Exhibidor de acrílico para mostrador, con su impresión en cartulina.",
+      "campos": [ { "id": "negocio", "etiqueta": "Nombre del negocio", "requerido": true } ],
+      "variantes": [
+        { "nombre": "8×5 cm", "usd": 0, "vale": "Exhibidor acrílico 8x5" },
+        { "nombre": "14,5×8 cm", "usd": 0, "vale": "Exhibidor acrílico 14.5x8", "foto": "exhibidor-acrilico-14x8" }
+      ]
+    },
+
+    {
+      "id": "solapin", "categoria": "emprendimientos",
+      "nombre": "Solapín para eventos",
+      "foto": "solapin-eventos",
+      "descripcion": "Solapín de 7×10,5 cm con su impresión en cartulina, para eventos, ferias y equipos de trabajo.",
+      "usd": 0, "vale": "Solapín para eventos"
+    },
+
+    {
+      "id": "stickers-negocio-40", "categoria": "emprendimientos",
+      "nombre": "40 stickers de hasta 5 cm",
+      "foto": "stickers-hasta-5cm-40u",
+      "descripcion": "40 stickers de hasta 5 cm con el logo de su negocio, para empaques y bolsas.",
+      "campos": [ { "id": "negocio", "etiqueta": "Nombre del negocio", "requerido": true } ],
+      "usd": 0, "vale": "40 stickers hasta 5cm"
     }
   ],
 

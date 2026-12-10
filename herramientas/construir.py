@@ -124,9 +124,11 @@ def datos_publicos(c, tasa):
     }
 
 
-def miniaturas(lado=320):
+def miniaturas(lado=320, posters=()):
     """Copias de 320 px de cada foto para tarjetas, banners y carrito (en el móvil se ven a unos
     150-200 px; 320 px sigue nítido en pantallas 2x y pesa menos de la mitad que la foto de 480 px).
+    En los pósters XL (`posters`) la foto es un cuadrado de 480 px con el póster de 298×448 en el
+    centro y franjas negras alrededor: la miniatura se queda solo con el póster.
     Si Pillow no está instalado, la web usa las fotos de 480 px y avisa."""
     try:
         from PIL import Image
@@ -138,6 +140,9 @@ def miniaturas(lado=320):
     total = 0
     for foto in (WEB / "img").glob("*.webp"):
         im = Image.open(foto).convert("RGB")
+        if foto.stem in posters and im.size[0] == im.size[1]:
+            k = im.size[0] / 480
+            im = im.crop((round(91 * k), round(16 * k), round(389 * k), round(464 * k)))
         im.thumbnail((lado, lado), Image.LANCZOS)
         im.save(destino / foto.name, "WEBP", quality=72, method=6)
         total += (destino / foto.name).stat().st_size
@@ -218,7 +223,7 @@ def main():
     if SALIDA.exists():
         shutil.rmtree(SALIDA)
     shutil.copytree(WEB, SALIDA, ignore=shutil.ignore_patterns("*.css", "app.js", "diseno.js", "admin.js", "*.plantilla.html"))
-    datos["miniaturas"] = miniaturas()
+    datos["miniaturas"] = miniaturas(posters={t["foto"] for t in c["posters_xl"]["titulos"]})
 
     base = c["negocio"].get("ruta_web", "/catalogo/")
     css = compactar_css((WEB / "estilos.css").read_text(encoding="utf-8")).replace("__BASE__", base)

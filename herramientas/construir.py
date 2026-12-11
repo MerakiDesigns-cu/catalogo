@@ -139,7 +139,9 @@ def miniaturas(lado=320, posters=()):
     destino.mkdir(parents=True, exist_ok=True)
     total = 0
     for foto in (WEB / "img").glob("*.webp"):
-        im = Image.open(foto).convert("RGB")
+        im = Image.open(foto).convert("RGBA")
+        # lo transparente sale blanco, no negro
+        im = Image.alpha_composite(Image.new("RGBA", im.size, "white"), im).convert("RGB")
         if foto.stem in posters and im.size[0] == im.size[1]:
             k = im.size[0] / 480
             im = im.crop((round(91 * k), round(16 * k), round(389 * k), round(464 * k)))

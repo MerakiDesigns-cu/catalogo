@@ -37,11 +37,11 @@
   },
 
   "categorias": [
-    { "id": "combos", "nombre": "Super Combos", "banner": "7ij9bah8iv", "texto": "Lo mejor de ImpresionA en un solo paquete y con descuento. Perfectos para regalar." },
-    { "id": "fotografia", "nombre": "Fotografía", "banner": "sgsobcx7di", "texto": "Polaroids, fotos, carretes e imanes: sus recuerdos, en papel fotográfico." },
-    { "id": "personalizados", "nombre": "Pósters personalizados", "banner": "w8kgvb45kh", "texto": "Una impresión única, hecha a su medida: una foto, un álbum, su película favorita o el cielo de una fecha especial." },
-    { "id": "posters-xl", "nombre": "Pósters XL en stock", "banner": "je3e5dt1an", "fila": true, "texto": "Pósters de 30×45 cm ya impresos y listos para llevar. Series, películas, anime, juegos, música y deportes." },
-    { "id": "stickers", "nombre": "Stickers", "banner": "jdxz5e6zy3", "texto": "En papel fotográfico autoadhesivo, de 5, 7 y 10 cm. Sus fotos, logos o ilustraciones." },
+    { "id": "combos", "animacion": "combos", "nombre": "Super Combos", "banner": "7ij9bah8iv", "texto": "Lo mejor de ImpresionA, con descuento y listo para regalar." },
+    { "id": "fotografia", "animacion": "fotografia", "nombre": "Fotografía", "banner": "sgsobcx7di", "texto": "Polaroids, fotos, carretes e imanes: sus recuerdos, en papel fotográfico." },
+    { "id": "personalizados", "animacion": "posters", "nombre": "Pósters personalizados", "banner": "w8kgvb45kh", "texto": "A su medida: su foto, un álbum, su película o el cielo de su fecha." },
+    { "id": "posters-xl", "animacion": "posters-xl", "nombre": "Pósters XL en stock", "banner": "je3e5dt1an", "fila": true, "texto": "Ya impresos en 30×45 cm: series, películas, anime, música y más." },
+    { "id": "stickers", "animacion": "stickers", "nombre": "Stickers", "banner": "jdxz5e6zy3", "texto": "Autoadhesivos de 5, 7 y 10 cm, con sus fotos, logos o ilustraciones." },
     { "id": "emprendimientos", "nombre": "Emprendimientos", "banner": "g1a3gz16hl", "animacion": "emprendimientos", "texto": "Para llevar la imagen de su negocio al siguiente nivel." }
   ],
 

@@ -280,20 +280,14 @@
 
     {
       "id": "tarjetas", "categoria": "emprendimientos",
-      "nombre": "10 tarjetas de presentación",
+      "nombre": "Tarjetas de presentación",
       "foto": "10-tarjetas-de-presentacion",
-      "descripcion": "10 tarjetas de presentación impresas en cartulina bristol. Si aún no tiene el diseño, se lo hacemos.",
+      "descripcion": "Tarjetas de presentación impresas en cartulina bristol. Si aún no tiene el diseño, se lo hacemos.",
       "campos": [ { "id": "negocio", "etiqueta": "Nombre del negocio", "requerido": true } ],
-      "usd": 1.5, "vale": "Tarjetas de Presentación (10u)"
-    },
-
-    {
-      "id": "tarjetas-50", "categoria": "emprendimientos",
-      "nombre": "50 tarjetas de presentación",
-      "foto": "50-tarjetas-bristol",
-      "descripcion": "50 tarjetas de presentación impresas en cartulina bristol. Si aún no tiene el diseño, se lo hacemos.",
-      "campos": [ { "id": "negocio", "etiqueta": "Nombre del negocio", "requerido": true } ],
-      "usd": 0, "vale": "Tarjetas de Presentación (50u)"
+      "variantes": [
+        { "nombre": "10 tarjetas", "usd": 1.5, "vale": "Tarjetas de Presentación (10u)" },
+        { "nombre": "50 tarjetas", "usd": 0, "vale": "Tarjetas de Presentación (50u)", "foto": "50-tarjetas-bristol" }
+      ]
     },
 
     {

@@ -152,6 +152,36 @@ def miniaturas(lado=320, posters=()):
     return True
 
 
+def grandes():
+    """Fotos de 800 px (web/img/grande/) que se ven al abrir un producto; las tarjetas siguen con las
+    pequeñas. Solo cuenta una grande si sigue siendo la misma foto que la de 480 px: si Daniel cambia
+    una foto desde la app de gestión, se ve la nueva (de 480 px) y no la grande antigua."""
+    carpeta = WEB / "img" / "grande"
+    if not carpeta.exists():
+        return []
+    try:
+        from PIL import Image, ImageChops, ImageStat
+    except ImportError:
+        return []
+
+    def muestra(ruta):
+        im = Image.open(ruta).convert("RGBA")
+        im = Image.alpha_composite(Image.new("RGBA", im.size, "white"), im).convert("RGB")
+        return im.resize((64, 64), Image.LANCZOS)
+
+    validas, viejas = [], []
+    for g in sorted(carpeta.glob("*.webp")):
+        normal = WEB / "img" / g.name
+        if not normal.exists():
+            continue
+        d = sum(ImageStat.Stat(ImageChops.difference(muestra(g), muestra(normal))).mean) / 3
+        (validas if d <= 8 else viejas).append(g.stem)
+    if viejas:
+        print("AVISO: fotos grandes que ya no coinciden con la de web/img (se usa la pequeña):", ", ".join(viejas))
+    print(f"Fotos grandes para la ficha: {len(validas)}")
+    return validas
+
+
 def incrustar(plantilla, css, js, datos):
     datos_js = "window.CAT=" + json.dumps(datos, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/") + ";"
     return (plantilla.replace("/*ESTILOS*/", css)
@@ -226,6 +256,7 @@ def main():
         shutil.rmtree(SALIDA)
     shutil.copytree(WEB, SALIDA, ignore=shutil.ignore_patterns("*.css", "app.js", "diseno.js", "admin.js", "*.plantilla.html"))
     datos["miniaturas"] = miniaturas(posters={t["foto"] for t in c["posters_xl"]["titulos"]})
+    datos["grandes"] = grandes()
 
     base = c["negocio"].get("ruta_web", "/catalogo/")
     css = compactar_css((WEB / "estilos.css").read_text(encoding="utf-8")).replace("__BASE__", base)

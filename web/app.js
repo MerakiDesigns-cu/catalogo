@@ -14,6 +14,10 @@
   var img = function (f) { return "img/" + f + ".webp"; };
   // Miniatura de 320 px (la genera construir.py) para tarjetas y carrito; la ficha usa la de 480 px.
   var mini = function (f) { return C.miniaturas ? "img/mini/" + f + ".webp" : img(f); };
+  // Al abrir un producto: foto de 800 px si la hay (solo se descarga entonces), si no la de 480 px.
+  var GRANDES = {};
+  (C.grandes || []).forEach(function (f) { GRANDES[f] = 1; });
+  var grande = function (f) { return GRANDES[f] ? "img/grande/" + f + ".webp" : img(f); };
   var fotoTarjeta = function (f) { return 'src="' + mini(f) + '"'; };
 
   // Sin prototipo: un enlace como #constructor o #__proto__ no se confunde con un producto.
@@ -103,6 +107,9 @@
 
   // Encabezados animados: cada dibujo se descarga solo cuando su sección se acerca, y la animación
   // arranca una sola vez, cuando ya se ve la mitad. Sin IntersectionObserver, se muestra quieto.
+  var MODESTO = (navigator.deviceMemory && navigator.deviceMemory <= 2) ||
+    (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2) ||
+    (navigator.connection && navigator.connection.saveData) || /[?&]ligero\b/.test(location.search);
   function encabezadosAnimados() {
     $$(".cabecera-animada").forEach(animarCabecera);
   }
@@ -114,6 +121,17 @@
     }
     if (!("IntersectionObserver" in window)) { cargar().then(function () { cab.classList.add("quieta"); }); return; }
     var cargando = null;
+    // Móviles modestos (2 GB de memoria o menos, 2 núcleos) o con ahorro de datos: el dibujo terminado,
+    // quieto. Así la animación nunca frena el desplazamiento en un teléfono antiguo.
+    if (MODESTO) {
+      var cercaQuieta = new IntersectionObserver(function (es) {
+        if (!es[0].isIntersecting) return;
+        cercaQuieta.disconnect();
+        cargar().then(function () { cab.classList.add("quieta"); });
+      }, { rootMargin: "600px 0px" });
+      cercaQuieta.observe(cab);
+      return;
+    }
     var cerca = new IntersectionObserver(function (es) {
       if (es[0].isIntersecting && !cargando) { cargando = cargar(); cerca.disconnect(); }
     }, { rootMargin: "600px 0px" });
@@ -343,7 +361,7 @@
         '<input name="' + esc(f.id) + '" value="' + esc(valor(f.id)) + '" placeholder="' + esc(f.ayuda || "") + '"' + (f.requerido ? " required" : "") + ' maxlength="160">' +
         "</label>";
     }).join("");
-    var html = '<div class="cuerpo"><img class="ficha-foto" id="ficha-foto" src="' + img(p.v[st.vi].foto || p.foto) + '" alt="' + esc(p.nombre) + '" width="480" height="480">' +
+    var html = '<div class="cuerpo"><img class="ficha-foto" id="ficha-foto" src="' + grande(p.v[st.vi].foto || p.foto) + '" alt="' + esc(p.nombre) + '" width="480" height="480">' +
       '<div class="ficha"><div><h3>' + esc(p.nombre) + '</h3><div id="ficha-precio"></div></div>' +
       (p.desc ? '<p class="desc">' + esc(p.desc) + "</p>" : "") + opciones +
       '<div id="ficha-express"></div>' + campos +
@@ -360,7 +378,7 @@
       var v = p.v[st.vi], ve = st.ex && v.ex ? v.ex : v;
       var desc = pct(ve);
       $("#ficha-precio").innerHTML = precioHTML(ve) + (desc ? '<span class="pildora en-linea">Ahorra ' + desc + " %</span>" : "");
-      $("#ficha-foto").src = img(v.foto || p.foto);
+      $("#ficha-foto").src = grande(v.foto || p.foto);
       $("#ficha-express").innerHTML = v.ex ? '<label class="interruptor"><input type="checkbox" id="express"' + (st.ex ? " checked" : "") + ">" +
         "<span><b>Express: listo el mismo día</b><small>+" + cup(v.ex.cup - v.cup) + " · se prepara el mismo día en que se confirma</small></span></label>" : "";
       if (!v.ex) st.ex = false;

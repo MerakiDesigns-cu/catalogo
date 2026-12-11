@@ -96,7 +96,6 @@
     return '<a class="tarjeta' + (p.agotado ? " agotado" : "") + (oferta ? " oferta" : "") + '" href="#' + p.id + '" data-buscar="' +
       esc(norm(p.nombre + " " + p.desc + " " + CATS[p.cat].nombre)) + '">' +
       '<div class="marco"><img class="foto" ' + fotoTarjeta(p.foto) + ' alt="" loading="lazy" decoding="async" width="480" height="480">' + pild +
-      (p.agotado ? "" : '<span class="mas" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>') +
       '</div><div class="info"><h3>' + esc(p.nombre) + "</h3>" + precioHTML(v, p.v.length > 1) +
       (etiqueta ? '<span class="pildora en-tarjeta">' + etiqueta + "</span>" : "") + "</div>" +
       "</a>";

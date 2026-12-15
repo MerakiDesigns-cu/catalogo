@@ -163,7 +163,12 @@
           "variante": 1,
           "n": 2
         }
-      ]
+      ],
+      "express": {
+        "usd": 7.9,
+        "antes": 8.78,
+        "vale": "Combo 1 alb, 2 canc Express"
+      }
     },
     {
       "id": "combo-6-polaroids-4-stickers",
@@ -185,7 +190,12 @@
           "variante": 0,
           "n": 1
         }
-      ]
+      ],
+      "express": {
+        "usd": 3.65,
+        "antes": 4.05,
+        "vale": "Combo 6 pol, 4 stk Express"
+      }
     },
     {
       "id": "combo-12-polaroids-cancion",
@@ -214,7 +224,12 @@
           "variante": 1,
           "n": 1
         }
-      ]
+      ],
+      "express": {
+        "usd": 7.29,
+        "antes": 8.1,
+        "vale": "Combo 12 pol, 1 canc Express"
+      }
     },
     {
       "id": "combo-noche-polaroids",
@@ -254,7 +269,12 @@
           "variante": 0,
           "n": 1
         }
-      ]
+      ],
+      "express": {
+        "usd": 5.47,
+        "antes": 6.08,
+        "vale": "Combo star M, 6 pol Express"
+      }
     },
     {
       "id": "combo-polaroids-carretes",
@@ -276,7 +296,12 @@
           "variante": 0,
           "n": 2
         }
-      ]
+      ],
+      "express": {
+        "usd": 5.35,
+        "antes": 5.94,
+        "vale": "Combo 6 pol, 2 car 3 Express"
+      }
     },
     {
       "id": "combo-iman-polaroids-foto",
@@ -303,7 +328,12 @@
           "variante": 0,
           "n": 1
         }
-      ]
+      ],
+      "express": {
+        "usd": 7.29,
+        "antes": 8.1,
+        "vale": "Combo ima, 6 pol, std Express"
+      }
     },
     {
       "id": "combo-trio-xl",
@@ -387,7 +417,11 @@
       "foto": "foto-10x15cm-p4i",
       "descripcion": "Una foto clásica en papel fotográfico.",
       "usd": 1,
-      "vale": "Foto Estándar"
+      "vale": "Foto Estándar",
+      "express": {
+        "usd": 1.35,
+        "vale": "Foto Estándar Express"
+      }
     },
     {
       "id": "carretes",
@@ -399,14 +433,23 @@
         {
           "nombre": "3 fotos",
           "usd": 1.2,
-          "vale": "Carrete 3 fotos"
+          "vale": "Carrete 3 fotos",
+          "express": {
+            "usd": 1.62,
+            "vale": "Carrete 3 fotos Express"
+          }
         },
         {
           "nombre": "4 fotos",
           "usd": 1.5,
           "antes": 2,
           "vale": "Carrete 4 fotos",
-          "foto": "4-fotos-de-carrete-5q2"
+          "foto": "4-fotos-de-carrete-5q2",
+          "express": {
+            "usd": 2.03,
+            "antes": 2.7,
+            "vale": "Carrete 4 fotos Express"
+          }
         }
       ]
     },
@@ -418,7 +461,12 @@
       "descripcion": "Su foto de 4,5×6 cm en un imán para la nevera.",
       "usd": 2.55,
       "antes": 3,
-      "vale": "Foto en Imán"
+      "vale": "Foto en Imán",
+      "express": {
+        "usd": 3.44,
+        "antes": 4.05,
+        "vale": "Foto en Imán Express"
+      }
     },
     {
       "id": "poster-personalizado",
@@ -431,7 +479,11 @@
         {
           "nombre": "15×20 cm",
           "usd": 1.6,
-          "vale": "Poster S"
+          "vale": "Poster S",
+          "express": {
+            "usd": 2.16,
+            "vale": "Poster S Express"
+          }
         },
         {
           "nombre": "20×25 cm",
@@ -542,7 +594,11 @@
         {
           "nombre": "20×25 cm",
           "usd": 2.5,
-          "vale": "Starmap M"
+          "vale": "Starmap M",
+          "express": {
+            "usd": 3.38,
+            "vale": "Starmap M Express"
+          }
         },
         {
           "nombre": "30×45 cm (XL)",
@@ -576,13 +632,22 @@
           "nombre": "15×20 cm",
           "usd": 2,
           "vale": "Spotify S",
-          "foto": "poster-de-spotify-personalizado-15x20cm-wij"
+          "foto": "poster-de-spotify-personalizado-15x20cm-wij",
+          "express": {
+            "usd": 2.7,
+            "vale": "Spotify S Express"
+          }
         },
         {
           "nombre": "20×25 cm",
           "usd": 2.79,
           "antes": 3,
-          "vale": "Spotify M"
+          "vale": "Spotify M",
+          "express": {
+            "usd": 3.77,
+            "antes": 4.05,
+            "vale": "Spotify M Express"
+          }
         }
       ]
     },
@@ -597,21 +662,35 @@
         {
           "nombre": "4 stickers",
           "usd": 1,
-          "vale": "4 stickers 5cm"
+          "vale": "4 stickers 5cm",
+          "express": {
+            "usd": 1.35,
+            "vale": "4 stickers 5cm Express"
+          }
         },
         {
           "nombre": "12 stickers",
           "usd": 2.79,
           "antes": 3,
           "vale": "12 stickers 5cm",
-          "foto": "12-stickers-5cm-dvy"
+          "foto": "12-stickers-5cm-dvy",
+          "express": {
+            "usd": 3.77,
+            "antes": 4.05,
+            "vale": "12 stickers 5cm Express"
+          }
         },
         {
           "nombre": "20 stickers",
           "usd": 4.5,
           "antes": 5,
           "vale": "20 stickers 5cm",
-          "foto": "20-stickers-de-5cm-27v"
+          "foto": "20-stickers-de-5cm-27v",
+          "express": {
+            "usd": 6.08,
+            "antes": 6.75,
+            "vale": "20 stickers 5cm Express"
+          }
         }
       ]
     },
@@ -625,14 +704,23 @@
         {
           "nombre": "3 stickers",
           "usd": 1,
-          "vale": "3 stickers 7cm"
+          "vale": "3 stickers 7cm",
+          "express": {
+            "usd": 1.35,
+            "vale": "3 stickers 7cm Express"
+          }
         },
         {
           "nombre": "12 stickers",
           "usd": 3.52,
           "antes": 4,
           "vale": "12 stickers 7cm",
-          "foto": "12-stickers-7cm-wcm"
+          "foto": "12-stickers-7cm-wcm",
+          "express": {
+            "usd": 4.75,
+            "antes": 5.4,
+            "vale": "12 stickers 7cm Express"
+          }
         }
       ]
     },
@@ -646,14 +734,23 @@
         {
           "nombre": "2 stickers",
           "usd": 1,
-          "vale": "2 stickers 10cm"
+          "vale": "2 stickers 10cm",
+          "express": {
+            "usd": 1.35,
+            "vale": "2 stickers 10cm Express"
+          }
         },
         {
           "nombre": "4 stickers",
           "usd": 1.8,
           "antes": 2,
           "vale": "4 stickers 10cm",
-          "foto": "4-stickers-10cm-phu"
+          "foto": "4-stickers-10cm-phu",
+          "express": {
+            "usd": 2.43,
+            "antes": 2.7,
+            "vale": "4 stickers 10cm Express"
+          }
         }
       ]
     },
@@ -671,7 +768,11 @@
         }
       ],
       "usd": 0.8,
-      "vale": "Sticker Nutrition Facts"
+      "vale": "Sticker Nutrition Facts",
+      "express": {
+        "usd": 1.08,
+        "vale": "Sticker Nutrition Facts Express"
+      }
     },
     {
       "id": "exceso",
@@ -688,7 +789,11 @@
         }
       ],
       "usd": 0.25,
-      "vale": "Sticker Exceso personalizado"
+      "vale": "Sticker Exceso personalizado",
+      "express": {
+        "usd": 0.34,
+        "vale": "Sticker Exceso personalizado Express"
+      }
     },
     {
       "id": "tarjetas",
@@ -792,7 +897,11 @@
         }
       ],
       "usd": 8,
-      "vale": "40 stickers hasta 5cm"
+      "vale": "40 stickers hasta 5cm",
+      "express": {
+        "usd": 10.8,
+        "vale": "40 stickers hasta 5cm Express"
+      }
     }
   ],
   "posters_xl": {

@@ -73,7 +73,7 @@
   /* ---------- portada, categorías y tarjetas ---------- */
   function precioHTML(v, desde) {
     return '<div class="precio">' + (desde ? "<small>desde</small>" : "") + "<b>" + cup(v.cup) + "</b>" +
-      (v.antes ? "<s>" + cup(v.antes) + "</s>" : "") + "</div>";
+      (v.antes ? "<s>" + v.antes + '<span class="mon"> CUP</span></s>' : "") + "</div>";
   }
   function masBarato(p) {
     return p.v.reduce(function (a, b) { return b.cup < a.cup ? b : a; });
@@ -160,6 +160,94 @@
     estado();
   }
 
+  /* ---------- portada: carrusel de ofertas ----------
+     La primera diapositiva es el abanico de tres pósters XL en stock; las demás, el producto solo (recortado
+     de su ficha, en img/portada/, con fondo transparente; si no hay recorte, la miniatura de la ficha), su
+     nombre, su precio y una pegatina. Qué ofertas salen lo decide construir.py cada semana (C.portada): las
+     fijadas en la app de gestión, el más vendido, una Express y otras en oferta que rotan.
+     Cambia sola cada 4,5 s (solo opacidad y transform). Se detiene si la portada no se ve, si la
+     pestaña está oculta o si el cliente toca un punto. La foto de cada diapositiva se descarga justo antes
+     de mostrarse. Una diapositiva cuyo producto no exista se salta. */
+  function mesaDeOfertas() {
+    var mesa = $("#mesa"), diapos = [];
+    var xl = C.productos.filter(function (p) { return p.cat === "posters-xl" && p.foto; }).slice(0, 3);
+    if (xl.length === 3) {
+      diapos.push('<div class="diapo abanico">' + xl.map(function (p, i) {
+        return '<a class="impreso i' + i + '" href="#' + p.id + '" tabindex="-1"><img src="' + mini(p.foto) +
+          '" alt="" width="200" height="300" decoding="async"' + (i === 1 ? ' fetchpriority="high"' : "") + "></a>";
+      }).join("") + '<span class="pegatina">Ya<br>impresos</span></div>');
+    }
+    (C.portada || []).forEach(function (o) {
+      var p = P[o.id], v = p && p.v[o.vi];
+      if (!v) return;
+      var precio = o.ex && v.ex ? v.ex : v;
+      var foto = o.recorte ? '<img data-src="' + img("portada/" + o.recorte) + '" alt="" width="' + o.ancho + '" height="' + o.alto + '" decoding="async">'
+        : '<img class="sin-recorte" data-src="' + mini(o.foto) + '" alt="" width="320" height="320" decoding="async">';
+      diapos.push('<div class="diapo producto-oferta"><a href="#' + p.id + "/" + o.vi + '" tabindex="-1">' +
+        '<span class="producto-foto">' + foto + '<span class="pegatina">' + esc(o.pegatina).replace(/&lt;br\s*\/?&gt;/gi, "<br>") + "</span></span>" +
+        '<span class="producto-titulo">' + esc(o.titulo) + (o.sub ? "<small>" + esc(o.sub) + "</small>" : "") + "</span>" +
+        '<span class="precio-oferta"><b>' + cup(precio.cup) + "</b>" + (precio.antes ? "<s>" + precio.antes + "</s>" : "") +
+        "</span></a></div>");
+    });
+    if (!diapos.length) { mesa.remove(); return; }
+    mesa.innerHTML = diapos.join("") + (diapos.length > 1 ? '<div class="puntos">' + diapos.map(function (d, i) {
+      return '<button type="button" tabindex="-1" aria-label="Oferta ' + (i + 1) + '"></button>';
+    }).join("") + "</div>" : "");
+    if (MODESTO) $(".portada").classList.add("quieta");
+
+    var ds = $$(".diapo", mesa), ps = $$(".puntos button", mesa), actual = 0, reloj = null, visible = true, tocado = false;
+    function cargar(i) { var im = $("img[data-src]", ds[i]); if (im) { im.src = im.getAttribute("data-src"); im.removeAttribute("data-src"); } }
+    function mostrar(i) {
+      ds[actual].classList.remove("activa"); if (ps[actual]) ps[actual].classList.remove("activo");
+      actual = (i + ds.length) % ds.length;
+      cargar(actual); cargar((actual + 1) % ds.length);
+      ds[actual].classList.add("activa"); if (ps[actual]) ps[actual].classList.add("activo");
+    }
+    function programar() {
+      clearInterval(reloj); reloj = null;
+      if (ds.length > 1 && visible && !tocado && !document.hidden) reloj = setInterval(function () { mostrar(actual + 1); }, 4500);
+    }
+    ps.forEach(function (b, i) { b.addEventListener("click", function () { tocado = true; mostrar(i); programar(); }); });
+    document.addEventListener("visibilitychange", programar);
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(function (es) { visible = es[0].isIntersecting; programar(); }).observe(mesa);
+    }
+    mostrar(0); cargar(1 % ds.length); programar();
+  }
+
+  /* ---------- reseñas de los clientes ----------
+     Se envían al Apps Script de la tarjeta (acción "resena") y quedan pendientes: Daniel las aprueba en la
+     app de gestión antes de que salgan aquí. Sin dirección del Apps Script, el botón no aparece. */
+  function formularioResena() {
+    var caja = $("#dejar-resena");
+    if (!N.tarjeta_api) { caja.remove(); return; }
+    var abrir = $("#abrir-resena"), form = $("#form-resena"), error = $("#r-error"), enviar = $("#r-enviar");
+    abrir.addEventListener("click", function () {
+      form.classList.remove("oculto"); abrir.classList.add("oculto"); abrir.setAttribute("aria-expanded", "true");
+      $('input[name="r-est"]', form).focus();
+    });
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var est = $('input[name="r-est"]:checked', form), nombre = $("#r-nombre").value.trim(), texto = $("#r-texto").value.trim();
+      var tel = $("#r-tel").value.replace(/\D/g, "");
+      var falta = !est ? "Elija cuántas estrellas nos da." : nombre.length < 2 ? "Escriba su nombre." :
+        texto.length < 5 ? "Cuéntenos un poco más en su opinión." : tel && tel.length < 8 ? "El teléfono debe tener al menos 8 cifras." : "";
+      error.textContent = falta;
+      if (falta) return;
+      enviar.disabled = true; enviar.textContent = "Enviando…";
+      fetch(N.tarjeta_api, {
+        method: "POST", credentials: "omit", redirect: "follow", headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ accion: "resena", estrellas: +est.value, nombre: nombre, texto: texto, telefono: tel, web: $("#r-web").value })
+      }).then(function (r) { return r.json(); }).then(function (j) {
+        if (!j.ok) throw new Error(j.error === "limite" ? "Hemos recibido muchas reseñas seguidas. Pruebe de nuevo más tarde." : "No se pudo enviar.");
+        form.remove(); $("#gracias-resena").classList.remove("oculto");
+      }).catch(function (er) {
+        error.textContent = (er && /seguidas/.test(er.message) ? er.message : "No se pudo enviar. Compruebe la conexión y pruebe de nuevo.");
+        enviar.disabled = false; enviar.textContent = "Enviar reseña";
+      });
+    });
+  }
+
   function pintarInicio() {
     var mensajes = (N.cintillo || []).map(esc);
     if (mensajes.length) {
@@ -175,12 +263,17 @@
       '<li class="estrellas"><span class="est">★</span> ' + String(r.nota.toFixed(1)).replace(".", ",") + " · " + r.total + " reseñas</li>"];
     if (N.domicilio) datos.push("<li>Domicilio en La Habana</li>");
     if (N.recogida) datos.push("<li>Recogida en " + esc(N.lugar.split(",")[0]) + "</li>");
-    datos.push("<li>Express el mismo día</li>");
+    datos.push("<li>Posibilidad de oferta Express, lista el mismo día</li>");
     $("#datos").innerHTML = datos.join("");
-    if (C.evento) {
-      $("#evento").innerHTML = '<p class="aviso-evento"><b class="n">' + esc(C.evento.titulo) + "</b> · " +
-        esc(C.evento.fecha) + "<br>" + esc(C.evento.texto) + "</p>";
+    if (C.evento && ((C.evento.titulo || "").trim() || (C.evento.texto || "").trim())) {
+      // solo las partes que tienen texto: sin "·" ni saltos de línea sueltos
+      var cab = [C.evento.titulo, C.evento.fecha].filter(function (t) { return t && t.trim(); }).map(esc);
+      var ev = (cab.length ? '<b class="n">' + cab[0] + "</b>" + (cab[1] ? " · " + cab[1] : "") : "");
+      if ((C.evento.texto || "").trim()) ev += (ev ? "<br>" : "") + esc(C.evento.texto);
+      $("#evento").innerHTML = '<p class="aviso-evento">' + ev + "</p>";
     }
+
+    mesaDeOfertas();
 
     var chips = [], secciones = [];
     C.categorias.forEach(function (c) {
@@ -217,8 +310,10 @@
     $("#nota-resenas").textContent = "★ " + String(r.nota.toFixed(1)).replace(".", ",") + " de media en " + r.total + " reseñas";
     $("#resenas").innerHTML = r.destacadas.filter(function (x) { return x.estrellas >= 4; }).map(function (x) {
       return '<figure class="resena"><span class="est" aria-label="' + x.estrellas + ' estrellas">' + "★★★★★".slice(0, x.estrellas) +
-        "</span><blockquote>«" + esc(x.texto) + "»</blockquote><figcaption>" + esc(x.nombre) + "</figcaption></figure>";
-    }).join("");
+        "</span><blockquote>«" + esc(x.texto) + "»</blockquote><figcaption>" + esc(x.nombre) +
+        (x.verificada ? ' <span class="verificada">✓ Cliente verificado</span>' : "") + "</figcaption></figure>";
+    }).slice(0, 6).join("");   // las aprobadas entran primero en la lista: se ven las 6 más recientes
+    formularioResena();
 
     var wa = "https://api.whatsapp.com/send?phone=" + N.whatsapp;
     $("#pie").innerHTML = '<div class="envoltura"><h2><img src="logos/meraki-horizontal-hueso.svg" alt="Meraki Designs" width="163" height="64" loading="lazy"></h2><ul>' +
@@ -470,6 +565,19 @@
     });
   }
 
+  /* ---------- referidos ---------- */
+  // Un cliente comparte el catálogo con ?ref=RXXXXX (su código de la tarjeta de fidelidad). Se guarda 30 días
+  // en este móvil y viaja con el pedido; al aprobarlo, quien invitó gana la medalla «Altavoz».
+  function referido() {
+    var r = null;
+    try { r = JSON.parse(localStorage.getItem("impresiona_ref")); } catch (e) { r = null; }
+    return r && r.c && Date.now() - r.t < 30 * 864e5 ? r.c : "";
+  }
+  (function () {
+    var c = (new URLSearchParams(location.search).get("ref") || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (/^R[A-Z0-9]{5}$/.test(c)) try { localStorage.setItem("impresiona_ref", JSON.stringify({ c: c, t: Date.now() })); } catch (e) { /* sin memoria */ }
+  })();
+
   /* ---------- pedido ---------- */
   function abrirPedido() {
     abrirHoja('<div class="cuerpo"><div class="ficha" id="pedido"></div></div><div class="pie-hoja" id="pedido-pie"></div>', "Su pedido");
@@ -605,13 +713,15 @@
     });
     if (detalles.length) m.push("📝 Detalles:", detalles.join("\n"));
     if (S.nota) m.push("💬 Nota: " + S.nota.replace(/\s*\n\s*/g, " "));
+    var ref = referido();
+    if (ref) m.push("🤝 Me invitó: " + ref);
     var url = "https://api.whatsapp.com/send?phone=" + N.whatsapp + "&text=" + encodeURIComponent(m.join("\n"));
     // Copia del pedido para la tarjeta de fidelidad: queda pendiente hasta que Daniel la aprueba.
     // sendBeacon no espera respuesta ni retrasa la apertura de WhatsApp; si falla, el pedido sigue igual.
     if (N.tarjeta_api && navigator.sendBeacon) {
       try {
         navigator.sendBeacon(N.tarjeta_api, new Blob([JSON.stringify({
-          accion: "pedido", pedido: numero, nombre: CLIENTE.nombre, telefono: CLIENTE.tel,
+          accion: "pedido", pedido: numero, nombre: CLIENTE.nombre, telefono: CLIENTE.tel, ref: ref,
           lineas: t.filas.map(function (f) {
             return { vale: varianteDe(f.l).vale, nombre: nombreLinea(f.l), q: f.l.q, cup: f.importe, ex: !!f.l.ex };
           })

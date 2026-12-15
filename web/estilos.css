@@ -117,6 +117,66 @@ a { color: inherit; }
 .boton.secundario { background: transparent; border-color: rgba(224, 222, 218, .5); color: var(--hueso); }
 .boton.ancho { width: 100%; }
 .boton[disabled] { opacity: .45; cursor: not-allowed; }
+/* La mesa: tres pósters impresos en abanico y una pegatina. Entran una vez, en un solo gesto fluido;
+   solo se animan transform y opacity, que el móvil mueve sin esfuerzo. */
+.portada .envoltura { display: grid; gap: 8px; }
+.mesa { position: relative; height: 236px; margin: 6px auto -8px; width: min(100%, 330px); }
+.impreso {
+  position: absolute; bottom: 0; left: 50%; width: 112px;
+  transform-origin: 50% 100%; --x: 0px; --r: 0deg; transform: translateX(calc(-50% + var(--x))) rotate(var(--r));
+  animation: impreso-entra .95s cubic-bezier(.25, .8, .35, 1.08) both; animation-delay: calc(.15s + var(--i) * 110ms);
+}
+.impreso img { display: block; width: 100%; height: auto; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 4px; background: var(--negro-claro); }
+/* Diapositivas del carrusel: apiladas; solo la activa se ve. Al cambiar, la que entra sube y se endereza
+   y la que sale se desvanece: opacidad y transform, nada más. */
+.diapo { position: absolute; inset: 0; opacity: 0; visibility: hidden; transform: translateY(16px) scale(.96);
+  transition: opacity .55s ease, transform .7s cubic-bezier(.25, .8, .35, 1.08), visibility 0s .7s; }
+.diapo.activa { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+/* Diapositiva de producto: el producto solo, grande, con su nombre y su precio debajo */
+.producto-oferta a { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; text-decoration: none; color: var(--hueso); }
+.producto-foto { position: relative; flex: 1; min-height: 0; width: 100%; display: flex; align-items: flex-end; justify-content: center; }
+.producto-foto img { display: block; max-width: 82%; max-height: 100%; width: auto; height: auto; object-fit: contain; transform: rotate(-3deg); }
+.producto-foto img.sin-recorte { max-height: 100%; aspect-ratio: 1; border-radius: 14px; }
+.producto-titulo { font: 800 15px/1.2 var(--titular); letter-spacing: .01em; text-align: center; }
+.producto-titulo small { display: block; font-family: "Quicksand", system-ui, sans-serif; font-weight: 700; font-size: 12.5px; line-height: 1.3; color: rgba(224, 222, 218, .75); }
+.precio-oferta {
+  white-space: nowrap; background: var(--hueso); color: var(--negro); border: 2px solid var(--negro); border-radius: 999px;
+  padding: 3px 12px; font-weight: 800; font-size: 14px;
+}
+.precio-oferta s { font-weight: 600; font-size: 11.5px; margin-left: 5px; opacity: .7; }
+.producto-oferta .pegatina { right: 0; top: 0; width: 76px; height: 76px; font-size: 11px; animation: none; opacity: 0; }
+.producto-oferta.activa .pegatina { animation: pegatina-pega .6s cubic-bezier(.25, 1.9, .5, 1) .35s both; }
+.portada.quieta .producto-oferta .pegatina { animation: none; opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .producto-oferta .pegatina, .producto-oferta.activa .pegatina { animation: none; opacity: 1; } }
+.puntos { position: absolute; left: 0; right: 0; bottom: -30px; display: flex; justify-content: center; gap: 2px; z-index: 5; }
+.puntos button { width: 22px; height: 22px; padding: 0; border: 0; background: none; cursor: pointer; display: grid; place-items: center; }
+.puntos button::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: rgba(224, 222, 218, .35); transition: width .3s, background-color .3s; }
+.puntos button.activo::before { width: 18px; border-radius: 4px; background: var(--naranja); }
+.portada.quieta .diapo, .portada.quieta .puntos button::before { transition: opacity .3s; transform: none; }
+@media (prefers-reduced-motion: reduce) { .diapo { transition: opacity .3s; transform: none; } }
+.impreso.i0 { --x: -88px; --r: -13deg; --i: 0; z-index: 1; }
+.impreso.i1 { --x: 0px; --r: 2deg; --i: 1; z-index: 3; bottom: 14px; }
+.impreso.i2 { --x: 88px; --r: 12deg; --i: 2; z-index: 2; }
+@keyframes impreso-entra {
+  from { opacity: 0; transform: translateX(-50%) translateY(70px) rotate(0deg) scale(.86); }
+  to { opacity: 1; transform: translateX(calc(-50% + var(--x))) rotate(var(--r)); }
+}
+.pegatina {
+  position: absolute; z-index: 4; right: 2px; top: 2px; width: 84px; height: 84px; border-radius: 50%;
+  display: grid; place-items: center; text-align: center; background: var(--naranja); color: var(--negro);
+  border: 3px solid var(--negro); font: 900 11.5px/1.1 var(--titular); letter-spacing: .02em; text-transform: uppercase;
+  transform: rotate(12deg); animation: pegatina-pega .6s cubic-bezier(.25, 1.9, .5, 1) 1.05s both;
+}
+@keyframes pegatina-pega { from { opacity: 0; transform: rotate(-20deg) scale(.3); } to { opacity: 1; transform: rotate(12deg) scale(1); } }
+.portada.quieta .impreso, .portada.quieta .pegatina { animation: none; }
+@media (prefers-reduced-motion: reduce) { .impreso, .pegatina { animation: none; } }
+@media (min-width: 760px) {
+  .portada .envoltura { grid-template-columns: 1fr 340px; align-items: center; gap: 24px; }
+  .mesa { height: 300px; margin: 0; width: 340px; }
+  .impreso { width: 132px; }
+  .producto-titulo { font-size: 16px; }
+  .impreso.i0 { --x: -100px; } .impreso.i2 { --x: 100px; }
+}
 .aviso-evento { margin: 16px 0 0; padding: 12px 14px; border-radius: 14px; background: var(--negro-claro); font-size: 14px; }
 
 /* ---------- Categorías ---------- */
@@ -159,7 +219,9 @@ a { color: inherit; }
 #posters-xl .tarjeta h3 { font-size: 13.5px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; hyphens: none; }
 #posters-xl .precio { flex-wrap: nowrap; gap: 0 3px; white-space: nowrap; }
 #posters-xl .precio b { font-size: 14px; }
-#posters-xl .precio s { font-size: 10.5px; }
+#posters-xl .precio s { font-size: 11px; }
+/* fila estrecha: el tachado sin "CUP" (ya lo lleva el precio de al lado), así cabe entero */
+#posters-xl .precio s .mon { display: none; }
 #posters-xl .pildora.en-tarjeta { font-size: 10px; padding: 1px 6px; white-space: nowrap; }
 #posters-xl .encargo { padding: 12px 10px; }
 #posters-xl .encargo h3 { font-size: 14px; white-space: normal; overflow: visible; }
@@ -217,6 +279,24 @@ a { color: inherit; }
 .encargo p { margin: 6px 0 12px; font-size: 13.5px; color: var(--hueso-suave); }
 
 /* ---------- Reseñas y pie ---------- */
+/* Dejar una reseña */
+.dejar-resena { margin-top: 16px; }
+.form-resena { background: var(--superficie); border-radius: var(--radio); padding: 18px; box-shadow: var(--contorno); display: grid; gap: 14px; max-width: 560px; }
+.estrellas-elegir { border: 0; margin: 0; padding: 0; }
+.estrellas-elegir legend { font-weight: 700; font-size: 14px; margin-bottom: 4px; padding: 0; }
+/* De 5 a 1 en el HTML y al revés en pantalla: así «~» pinta la elegida y las de su izquierda */
+.estrellas-fila { display: flex; flex-direction: row-reverse; justify-content: flex-end; }
+.estrellas-fila input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.estrellas-fila label { font-size: 36px; line-height: 1; padding: 2px 3px; color: #cfcbc4; cursor: pointer; transition: color .15s, transform .15s; }
+.estrellas-fila input:checked ~ label, .estrellas-fila label:hover, .estrellas-fila label:hover ~ label { color: var(--naranja); }
+.estrellas-fila input:checked + label { transform: scale(1.12); }
+.estrellas-fila input:focus-visible + label { outline: 3px solid var(--naranja); outline-offset: 2px; border-radius: 6px; }
+.trampa { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.nota-resena { margin: -4px 0 0; font-size: 13px; color: var(--suave); text-align: center; }
+.form-resena .texto-error:empty { display: none; }
+.gracias-resena { background: var(--negro); color: var(--hueso); border-radius: var(--radio); padding: 16px 18px; margin: 0; max-width: 560px; }
+.gracias-resena b { color: var(--naranja); }
+.verificada { display: inline-block; margin-left: 6px; font-size: 12px; font-weight: 700; color: var(--negro); background: var(--naranja); border-radius: 999px; padding: 1px 8px; vertical-align: 1px; }
 .resenas { display: grid; gap: 12px; }
 @media (min-width: 620px) { .resenas { grid-template-columns: 1fr 1fr; } }
 .resena { background: var(--superficie); border-radius: var(--radio); padding: 16px 18px; box-shadow: var(--contorno); margin: 0; }

@@ -314,7 +314,9 @@
   function pintar(errores) {
     if (!S.cat) return;
     var pend = T.datos ? T.datos.pendientes.length : 0;
-    var pest = [["productos", "Productos"], ["xl", "XL"], ["tarjetas", "Tarjetas" + (pend ? " (" + pend + ")" : "")], ["negocio", "Negocio"]];
+    var nres = T.datos && T.datos.resenas ? T.datos.resenas.length : 0;
+    var pest = [["productos", "Productos"], ["xl", "XL"], ["tarjetas", "Tarjetas" + (pend ? " (" + pend + ")" : "")],
+      ["resenas", "Reseñas" + (nres ? " (" + nres + ")" : "")], ["negocio", "Negocio"]];
     $("#app").innerHTML = '<div class="pestanas"><nav role="tablist" aria-label="Secciones">' +
       pest.map(function (p) { return '<button role="tab" data-tab="' + p[0] + '" aria-selected="' + (S.tab === p[0]) + '">' + p[1] + "</button>"; }).join("") +
       '</nav></div><div class="envoltura"><div class="panel" id="panel">' +
@@ -323,7 +325,7 @@
     $$("[data-tab]").forEach(function (b) {
       b.addEventListener("click", function () { S.tab = b.getAttribute("data-tab"); pintar(); window.scrollTo(0, 0); });
     });
-    ({ productos: panelProductos, xl: panelXL, tarjetas: panelTarjetas, negocio: panelNegocio })[S.tab]($("#panel"));
+    ({ productos: panelProductos, xl: panelXL, tarjetas: panelTarjetas, resenas: panelResenas, negocio: panelNegocio })[S.tab]($("#panel"));
     pintarBarra();
   }
 
@@ -622,6 +624,61 @@
   function panelNegocio(el) {
     var n = S.cat.negocio, h = n.horario || { modo: "siempre" }, ev = n.evento || {}, r = S.cat.resenas, d = S.cat.diseno_usd;
     var DIAS = ["D", "L", "M", "X", "J", "V", "S"];
+    // Portada: ofertas fijadas a mano y ranking de ventas del catálogo
+    var po = S.cat.portada = S.cat.portada || { fijas: [] };
+    po.fijas = po.fijas || [];
+    var opciones = [];
+    S.cat.productos.forEach(function (p) {
+      var vs = p.variantes || [p];
+      vs.forEach(function (v, i) {
+        opciones.push({ k: p.id + "|" + i, t: p.nombre + (p.variantes ? " · " + v.nombre : ""), ex: !!v.express });
+      });
+    });
+    el.insertAdjacentHTML("beforeend",
+      '<section class="tarjeta-form"><h2>Portada</h2><p class="nota">El carrusel de la portada se renueva solo cada lunes: el más vendido de las últimas 4 semanas (pedidos del catálogo aprobados), una oferta Express y otras en oferta que van rotando. ' +
+      "Aquí puede <b>fijar</b> hasta 4 ofertas, que salen primero y en este orden.</p>" +
+      po.fijas.map(function (f, i) {
+        var k = f.id + "|" + (f.vi || 0), op = opciones.filter(function (o) { return o.k === k; })[0];
+        return '<div class="bloque" data-fija="' + i + '"><div class="fila-edit"><label class="campo"><span>Oferta fijada ' + (i + 1) + '</span><select class="fj-prod">' +
+          opciones.map(function (o) { return '<option value="' + esc(o.k) + '"' + (o.k === k ? " selected" : "") + ">" + esc(o.t) + "</option>"; }).join("") + "</select></label>" +
+          '<button type="button" class="quitar-x" data-quitar-fija="' + i + '" aria-label="Quitar oferta fijada">×</button></div>' +
+          (op && op.ex ? '<label class="casilla"><input type="checkbox" class="fj-ex"' + (f.ex ? " checked" : "") + "> Mostrar con precio Express</label>" : "") +
+          '<label class="campo"><span>Texto de la pegatina (opcional)</span><input class="fj-peg" maxlength="24" value="' + esc(f.pegatina || "") + '" placeholder="Ej.: San Valentín"><small>Si lo deja vacío, se pone solo: «Ahorra 10 %», «Listo hoy mismo»…</small></label></div>';
+      }).join("") +
+      (po.fijas.length < 4 ? '<button type="button" class="enlace" id="mas-fija">+ Fijar una oferta</button>' : "") +
+      '<div id="ranking-ventas"><button type="button" class="boton secundario" id="ver-ranking">Ver los más vendidos</button></div></section>');
+    var leerFijas = function () {
+      po.fijas = $$(".bloque[data-fija]").map(function (b) {
+        var k = $(".fj-prod", b).value.split("|"), ex = $(".fj-ex", b), peg = $(".fj-peg", b).value.trim();
+        var f = { id: k[0], vi: +k[1] };
+        if (ex && ex.checked) f.ex = true;
+        if (peg) f.pegatina = peg;
+        return f;
+      });
+      cambio("Ofertas de la portada");
+    };
+    $$(".bloque[data-fija] select, .bloque[data-fija] input").forEach(function (x) {
+      x.addEventListener("change", function () { leerFijas(); if (x.classList.contains("fj-prod")) pintar(); });
+    });
+    $$("[data-quitar-fija]").forEach(function (b) {
+      b.addEventListener("click", function () { leerFijas(); po.fijas.splice(+b.getAttribute("data-quitar-fija"), 1); cambio("Ofertas de la portada"); pintar(); });
+    });
+    if ($("#mas-fija")) $("#mas-fija").addEventListener("click", function () { leerFijas(); po.fijas.push({ id: opciones[0].k.split("|")[0], vi: 0 }); cambio("Ofertas de la portada"); pintar(); });
+    $("#ver-ranking").addEventListener("click", async function () {
+      var caja = $("#ranking-ventas");
+      if (!T.clave) { caja.innerHTML = '<p class="nota">Conecte antes las tarjetas de fidelidad (pestaña Tarjetas): las ventas salen de sus pedidos.</p>'; return; }
+      this.disabled = true; this.textContent = "Calculando…";
+      try {
+        var r = (await tj("ranking", { dias: 28 })).datos;
+        caja.innerHTML = '<p class="nota">Últimas 4 semanas: <b>' + r.pedidos + " pedidos aprobados</b>" + (r.pedidos < 5 ? " (aún pocos: el más vendido no cambia hasta tener 5)" : "") + ".</p>" +
+          (r.ventas.length ? '<ol class="ranking">' + r.ventas.slice(0, 10).map(function (v) {
+            return "<li>" + esc(v.vale) + " <small>· " + v.q + (v.q === 1 ? " unidad" : " unidades") + " en " + v.pedidos + (v.pedidos === 1 ? " pedido" : " pedidos") + "</small></li>";
+          }).join("") + "</ol>" : '<p class="nota">Aún no hay ventas aprobadas.</p>');
+      } catch (e) {
+        caja.innerHTML = '<p class="nota">' + esc(/desconocida/.test(e.message) ? "El Apps Script aún no tiene la versión con el ranking. Pegue el Gestion.gs nuevo e implemente una nueva versión." : e.message) + "</p>";
+      }
+    });
+
     el.insertAdjacentHTML("beforeend",
       '<section class="tarjeta-form"><h2>Cintillo</h2><p class="nota">Los mensajes que pasan por la banda naranja de arriba.</p>' +
       (n.cintillo || []).map(function (m, i) {
@@ -707,9 +764,9 @@
 
   /* ---------- tarjetas de fidelidad (Apps Script + hoja "Base de Datos Fidelidad") ---------- */
   // Los pedidos del catálogo llegan como pendientes; aquí se revisan, se aprueban (compra + logros)
-  // o se rechazan. Los sellos los calcula la fórmula de la hoja: 1 por cada 5 USD + 1 por logro − canjes.
+  // o se rechazan. Los sellos los calcula la fórmula de la hoja: 1 por cada 2 USD + lo que da cada logro − canjes.
   var T = { datos: null, cargando: false, error: "", vista: "pendientes", filtro: "", clave: leer("gestion.claveTarjetas") };
-  var LOGROS_AUTO = ["Primera compra", "Salvavidas", "Cupido", "Coleccionista", "Nivel Oro"];
+  var LOGROS_AUTO = ["Primera compra", "Salvavidas", "Cupido", "Coleccionista"];
   var normal = function (s) { return slug(s).replace(/-/g, " "); };
 
   async function tj(accion, datos) {
@@ -734,9 +791,66 @@
     try { T.datos = (await tj("resumen")).datos; }
     catch (e) { T.error = e.message; if (e.clave) { T.clave = null; escribir("gestion.claveTarjetas", null); } }
     T.cargando = false;
-    if (S.tab === "tarjetas") pintar(); else pintarPestanas();
+    if (S.tab === "tarjetas" || S.tab === "resenas") pintar(); else pintarPestanas();
   }
-  function pintarPestanas() { var b = $('[data-tab="tarjetas"]'); if (b && T.datos) b.textContent = "Tarjetas" + (T.datos.pendientes.length ? " (" + T.datos.pendientes.length + ")" : ""); }
+  function pintarPestanas() {
+    if (!T.datos) return;
+    var b = $('[data-tab="tarjetas"]'), n = T.datos.pendientes.length, br = $('[data-tab="resenas"]'), nr = (T.datos.resenas || []).length;
+    if (b) b.textContent = "Tarjetas" + (n ? " (" + n + ")" : "");
+    if (br) br.textContent = "Reseñas" + (nr ? " (" + nr + ")" : "");
+  }
+
+  /* ---------- reseñas que dejan los clientes en el catálogo ----------
+     Llegan al Apps Script como pendientes. Al aprobar una, se marca en la hoja y se añade al catálogo
+     (primera de la lista, con la nota media y el total recalculados); sale en la web al pulsar Publicar. */
+  function panelResenas(el) {
+    if (!T.clave) {
+      el.insertAdjacentHTML("beforeend", '<p class="vacio-lista">Conecte primero las tarjetas de fidelidad (pestaña Tarjetas): las reseñas llegan al mismo Apps Script.</p>');
+      return;
+    }
+    if (!T.datos) { el.insertAdjacentHTML("beforeend", '<p class="vacio-lista">' + (T.cargando ? "Cargando…" : esc(T.error || "Sin datos.")) + "</p>"); return; }
+    if (!T.datos.resenas) {
+      el.insertAdjacentHTML("beforeend", '<p class="vacio-lista">El Apps Script aún no tiene la versión con reseñas. Pegue el Gestion.gs nuevo e implemente una nueva versión.</p>');
+      return;
+    }
+    var lista = T.datos.resenas;
+    el.insertAdjacentHTML("beforeend", '<p class="nota">Revise cada reseña antes de publicarla. Puede corregir una falta en el nombre o el texto. ' +
+      "Al aprobarla se añade al catálogo; sale en la web cuando pulse <b>Publicar</b>. En la web solo se ven las de 4 y 5 estrellas, pero todas cuentan para la nota media.</p>" +
+      '<div class="fila-botones"><button class="boton secundario" id="res-recargar">Buscar reseñas nuevas</button></div>' +
+      (lista.length ? lista.map(function (x, i) {
+        return '<section class="tarjeta-form" data-rp="' + i + '"><h2>' + "★★★★★".slice(0, x.estrellas) + "☆☆☆☆☆".slice(0, 5 - x.estrellas) +
+          (x.verificada ? ' <span class="chip">✓ Cliente verificado</span>' : "") + "</h2>" +
+          '<p class="nota">' + esc(x.fecha) + (x.telefono ? " · Tel. " + esc(x.telefono) + (x.verificada ? "" : " (sin tarjeta)") : " · sin teléfono") + "</p>" +
+          '<label class="campo"><span>Nombre</span><input class="rp-nombre" value="' + esc(x.nombre) + '"></label>' +
+          '<label class="campo"><span>Reseña</span><textarea class="rp-texto">' + esc(x.texto) + "</textarea></label>" +
+          '<div class="fila-botones"><button class="boton secundario rp-no">Descartar</button><button class="boton rp-si">Aprobar</button></div></section>';
+      }).join("") : '<p class="vacio-lista">No hay reseñas pendientes.</p>'));
+
+    $("#res-recargar").addEventListener("click", function () { this.disabled = true; this.textContent = "Buscando…"; cargarTarjetas(); });
+    $$("[data-rp]").forEach(function (sec) {
+      var x = lista[+sec.getAttribute("data-rp")];
+      var hacer = async function (aprobar, boton) {
+        $$("button", sec).forEach(function (b) { b.disabled = true; });
+        boton.textContent = aprobar ? "Aprobando…" : "Descartando…";
+        try {
+          await tj(aprobar ? "resena-aprobar" : "resena-rechazar", { fila: x.fila });
+          if (aprobar) {
+            var r = S.cat.resenas, nueva = { nombre: $(".rp-nombre", sec).value.trim() || x.nombre, estrellas: x.estrellas, texto: $(".rp-texto", sec).value.trim() || x.texto };
+            if (x.verificada) nueva.verificada = true;
+            r.nota = Math.round(((Number(r.nota) || 0) * (r.total || 0) + x.estrellas) / ((r.total || 0) + 1) * 10) / 10;
+            r.total = (r.total || 0) + 1;
+            r.destacadas.unshift(nueva);
+            cambio("Reseña de " + nueva.nombre);
+          }
+          T.datos.resenas.splice(T.datos.resenas.indexOf(x), 1);
+          aviso(aprobar ? "Reseña aprobada. Pulse Publicar para que salga en la web." : "Reseña descartada.");
+          pintar();
+        } catch (e) { aviso(e.message); $$("button", sec).forEach(function (b) { b.disabled = false; }); boton.textContent = aprobar ? "Aprobar" : "Descartar"; }
+      };
+      $(".rp-si", sec).addEventListener("click", function () { hacer(true, this); });
+      $(".rp-no", sec).addEventListener("click", function () { if (confirm("¿Descartar la reseña de " + x.nombre + "? No saldrá en la web.")) hacer(false, this); });
+    });
+  }
 
   function clientePorTelefono(tel) {
     var a = String(tel || "").replace(/\D/g, "").slice(-8);
@@ -757,13 +871,18 @@
     (cli ? cli.productos : []).forEach(function (x) { String(x).split("·").forEach(function (y) { if (y.trim()) prods[normal(y)] = 1; }); });
     p.lineas.forEach(function (l) { prods[normal(l.vale)] = 1; });
     if (Object.keys(prods).length >= 4) L.push("Coleccionista");
-    var g = cli ? cli.gastado : 0;
-    if (g < 50 && g + monto >= 50) L.push("Nivel Oro");
+    // («Nivel Oro» ya no va por el gasto: se da sola al canjear y llegar al último rango)
     return L.filter(function (n) { return !tiene(n); });
   }
-  function sellosQueSuma(cli, monto, nLogros) {
+  // 1 sello por cada 2 USD + lo que da cada medalla (columna Sellos_Costo de su «hito»; vacío o 0 = 1)
+  function valorMedalla(n) {
+    var h = (T.datos && T.datos.premios || []).filter(function (p) { return p.tipo === "hito" && p.nombre.toLowerCase() === n.toLowerCase(); })[0];
+    return h && h.costo > 0 ? h.costo : 1;
+  }
+  function sellosQueSuma(cli, monto, logros) {
     var g = cli ? cli.gastado : 0;
-    return Math.floor((g + monto) / 5) - Math.floor(g / 5) + nLogros;
+    return Math.floor((g + monto) / 2) - Math.floor(g / 2) +
+      logros.reduce(function (s, n) { return s + valorMedalla(n); }, 0);
   }
   function enlaceTarjeta(c) { return C.tarjeta_web + encodeURIComponent(c.codigo); }
 
@@ -814,7 +933,8 @@
       }).join("");
       el.insertAdjacentHTML("beforeend", '<section class="tarjeta-form" data-p="' + p.fila + '">' +
         "<h2>" + esc(p.nombre || "Sin nombre") + ' <small class="nota">· ' + esc(p.fecha) + " · " + esc(p.pedido) + "</small></h2>" +
-        '<p class="nota">Tel. ' + esc(p.telefono) + " · " + p.cup + " CUP" + (p.express ? " · con express" : "") + "</p>" +
+        '<p class="nota">Tel. ' + esc(p.telefono) + " · " + p.cup + " CUP" + (p.express ? " · con express" : "") +
+        (p.referido ? " · invitado por <b>" + esc(p.referido) + "</b> (si es su primera compra, gana la medalla Altavoz)" : "") + "</p>" +
         '<ul class="avisos">' + p.lineas.map(function (l) { return "<li>" + (l.q > 1 ? l.q + " × " : "") + esc(l.nombre) + " — " + l.cup + " CUP</li>"; }).join("") + "</ul>" +
         '<label class="campo"><span>Tarjeta</span><select class="p-cli"><option value="">Crear tarjeta nueva: ' + esc(p.nombre) + "</option>" + opciones + "</select>" +
         '<small>' + (cli ? "Encontrada por su teléfono." : "No hay ninguna tarjeta con este teléfono.") + "</small></label>" +
@@ -828,7 +948,7 @@
       var actualizar = function () {
         var c = $(".p-cli", sec).value ? clientePorId($(".p-cli", sec).value) : null;
         var m = num($(".p-monto", sec).value) || 0;
-        var marcados = $$(".p-logros input", sec).filter(function (x) { return x.checked; }).length;
+        var marcados = $$(".p-logros input", sec).filter(function (x) { return x.checked; }).map(function (x) { return x.value; });
         var s = sellosQueSuma(c, m, marcados);
         $(".p-suma", sec).textContent = "+" + s + (s === 1 ? " sello" : " sellos") + (c ? " (tiene " + c.sellos + ")" : "");
       };
@@ -860,7 +980,9 @@
         this.disabled = true; this.textContent = "Aprobando…";
         try {
           var r = await tj("aprobar", cuerpo);
-          aviso(r.creada ? "Aprobado. Tarjeta nueva creada para " + r.creada.nombre + "." : "Aprobado y sumado a la tarjeta.", 5000);
+          var padrino = r.referido ? clientePorId(r.referido) : null;
+          aviso((r.creada ? "Aprobado. Tarjeta nueva creada para " + r.creada.nombre + "." : "Aprobado y sumado a la tarjeta.") +
+            (padrino ? " " + padrino.nombre + " gana la medalla Altavoz por invitarle." : ""), 6000);
           await cargarTarjetas();
           if (r.creada) {
             var nueva = clientePorId(r.creada.id);

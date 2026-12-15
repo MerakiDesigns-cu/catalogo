@@ -10,7 +10,7 @@ leída de la vista pública de su canal de Telegram (igual que contabilidad/vale
 Si elTOQUE no responde, se queda la última tasa guardada (y si no hay, tasa_respaldo).
 Los archivos publicados no contienen precios en USD ni la tasa.
 """
-import base64, hashlib, html, json, math, re, shutil, sys, unicodedata
+import base64, datetime, hashlib, html, json, math, re, shutil, sys, unicodedata
 import urllib.error, urllib.request
 from pathlib import Path
 
@@ -114,7 +114,9 @@ def datos_publicos(c, tasa):
         "negocio": {k: n[k] for k in ("nombre", "submarca", "lema", "lugar", "whatsapp", "instagram",
                                        "email", "grupo_whatsapp", "horario", "domicilio", "recogida", "cintillo")}
                    | {"tarjeta_api": n.get("tarjeta_api", "")},
-        "evento": n["evento"] if n.get("evento", {}).get("activo") else None,
+        # activo pero sin título ni texto (pasa al vaciarlo en la app de gestión): no se muestra
+        "evento": n["evento"] if n.get("evento", {}).get("activo") and
+                  (n["evento"].get("titulo", "").strip() or n["evento"].get("texto", "").strip()) else None,
         "categorias": c["categorias"],
         "productos": productos,
         "resenas": c["resenas"],
@@ -122,6 +124,110 @@ def datos_publicos(c, tasa):
         "diseno": {"desde": int(math.ceil(d["desde"] * tasa / 100) * 100),
                    "hasta": int(math.ceil(d["hasta"] * tasa / 100) * 100)},
     }
+
+
+PEGATINA_MAS_VENDIDO = "Más<br>vendido"
+
+
+def mas_vendidos_web(api):
+    """Orden de los vales más vendidos en el catálogo (pedidos aprobados, últimas 4 semanas), sin cantidades.
+    None si el Apps Script no responde o aún no tiene la acción."""
+    try:
+        req = urllib.request.Request(api, data=json.dumps({"accion": "mas-vendidos"}).encode(),
+                                     headers={"Content-Type": "text/plain;charset=utf-8"})
+        with urllib.request.urlopen(req, timeout=40) as r:
+            j = json.loads(r.read().decode("utf-8"))
+        return j if j.get("ok") else None
+    except Exception as e:
+        print(f"AVISO: no pude leer los más vendidos del Apps Script: {e}")
+        return None
+
+
+def ofertas_portada(c, productos, mas_vendido, semana):
+    """Hasta 4 ofertas para el carrusel de la portada (después del abanico de pósters XL).
+
+    1. Las que Daniel fija en la app de gestión (catalogo.json › portada › fijas), en su orden.
+    2. El más vendido (si no está fijado ya).
+    3. Una con Express.
+    4. El resto, productos en oferta (con precio tachado) que van rotando cada semana.
+    Se prefieren los que tienen foto recortada en web/img/portada/ (el producto solo, sin la ficha)."""
+    por_id = {p["id"]: p for p in productos}
+    recorte = lambda f: (WEB / "img" / "portada" / f"{f}.webp").exists()
+    elegidas, usados = [], set()
+
+    def foto_de(p, vi):
+        return p["v"][vi].get("foto") or p["foto"]
+
+    def anadir(pid, vi, ex=False, pegatina=None):
+        p = por_id.get(pid)
+        if not p or p.get("agotado") or pid in usados or not (0 <= vi < len(p["v"])) or len(elegidas) >= 4:
+            return False
+        v = p["v"][vi]
+        ex = ex and bool(v.get("ex"))
+        precio = v["ex"] if ex else v
+        if not pegatina:
+            pegatina = ("Listo<br>hoy mismo" if ex else
+                        f'Ahorra<br>{round(100 - 100 * precio["cup"] / precio["antes"])} %' if precio.get("antes") else "Oferta")
+        f = foto_de(p, vi)
+        o = {"id": pid, "vi": vi, "ex": ex, "pegatina": pegatina, "titulo": p["nombre"],
+             "sub": (v.get("n") or "") + (" · Express" if ex else "")}
+        if recorte(f):
+            from PIL import Image
+            with Image.open(WEB / "img" / "portada" / f"{f}.webp") as im:
+                o.update(recorte=f, ancho=im.size[0], alto=im.size[1])
+        else:
+            o["foto"] = f
+        elegidas.append(o)
+        usados.add(pid)
+        return True
+
+    for f in c.get("portada", {}).get("fijas", []):
+        anadir(f.get("id"), int(f.get("vi", 0)), bool(f.get("ex")), (f.get("pegatina") or "").strip() or None)
+    if mas_vendido:
+        anadir(mas_vendido["id"], mas_vendido.get("vi", 0), pegatina=PEGATINA_MAS_VENDIDO)
+
+    def candidatos(filtro, con_recorte):
+        lista = sorted((p["id"], i) for p in productos if p["cat"] != "posters-xl" and not p.get("agotado")
+                       for i, v in enumerate(p["v"]) if v["cup"] > 0 and filtro(v) and p["id"] not in usados
+                       and recorte(foto_de(p, i)) == con_recorte)
+        k = semana % len(lista) if lista else 0
+        return lista[k:] + lista[:k]   # rota cada semana
+
+    cats = lambda: {por_id[o["id"]]["cat"] for o in elegidas}
+    # Orden de preferencia: producto recortado de una categoría que aún no salga, recortado de cualquier
+    # categoría, sin recortar de otra categoría y, por último, cualquiera.
+    pasadas = [(True, True), (True, False), (False, True), (False, False)]
+    for con, variado in pasadas:
+        if any(o["ex"] for o in elegidas):
+            break
+        for pid, vi in candidatos(lambda v: v.get("ex"), con):
+            if (not variado or por_id[pid]["cat"] not in cats()) and anadir(pid, vi, ex=True):
+                break
+    for con, variado in pasadas:
+        for pid, vi in candidatos(lambda v: v.get("antes"), con):
+            if len(elegidas) >= 4:
+                break
+            if not variado or por_id[pid]["cat"] not in cats():
+                anadir(pid, vi)
+    return elegidas
+
+
+def elegir_mas_vendido(c, productos, ranking, guardado):
+    """{id, vi} del más vendido según el ranking del Apps Script; si no hay datos suficientes, el guardado."""
+    if not ranking or not ranking.get("suficiente"):
+        return guardado
+    por_vale = {}
+    for p in productos:
+        for i, v in enumerate(p["v"]):
+            por_vale.setdefault(v["vale"], (p["id"], i))
+    for vale in ranking.get("top", []):
+        if vale in por_vale:
+            pid, vi = por_vale[vale]
+            p = next(x for x in productos if x["id"] == pid)
+            if p["cat"] == "posters-xl":   # un póster en stock suelto no es «el producto»: se usa el abanico
+                continue
+            return {"id": pid, "vi": vi}
+    return guardado
 
 
 def miniaturas(lado=320, posters=()):
@@ -246,7 +352,24 @@ def main():
     print(f"Precios calculados con la tasa {tasa} ({guardada.get('fecha', 'tasa de respaldo')})")
 
     datos = datos_publicos(c, tasa)
-    faltan = sorted({p["foto"] for p in datos["productos"]} | {v["foto"] for p in datos["productos"] for v in p["v"] if v.get("foto")}
+
+    # Ofertas de la portada: el más vendido se guarda en datos/portada.json (solo qué producto es, sin
+    # cifras) y se actualiza con --ventas, que pregunta al Apps Script. El resto rota cada semana.
+    portada_archivo = DATOS / "portada.json"
+    portada = json.loads(portada_archivo.read_text(encoding="utf-8")) if portada_archivo.exists() else {}
+    if "--ventas" in sys.argv and c["negocio"].get("tarjeta_api"):
+        ranking = mas_vendidos_web(c["negocio"]["tarjeta_api"])
+        nuevo = elegir_mas_vendido(c, datos["productos"], ranking, portada.get("mas_vendido"))
+        if ranking and not ranking.get("suficiente"):
+            print("Más vendido: aún hay pocos pedidos aprobados en 4 semanas; se mantiene el anterior")
+        if nuevo != portada.get("mas_vendido"):
+            portada = {"mas_vendido": nuevo, "actualizado": datetime.date.today().isoformat()}
+            portada_archivo.write_text(json.dumps(portada, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    semana = datetime.date.today().isocalendar()[1]
+    datos["portada"] = ofertas_portada(c, datos["productos"], portada.get("mas_vendido"), semana)
+    print("Portada (semana %d): %s" % (semana, ", ".join(f'{o["id"]}/{o["vi"]}{" Express" if o["ex"] else ""}'
+                                                          for o in datos["portada"])))
+    faltan =sorted({p["foto"] for p in datos["productos"]} | {v["foto"] for p in datos["productos"] for v in p["v"] if v.get("foto")}
                     | {k["banner"] for k in datos["categorias"]})
     faltan = [f for f in faltan if not (WEB / "img" / f"{f}.webp").exists()]
     if faltan:

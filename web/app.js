@@ -323,7 +323,7 @@
       "<li>" + esc(N.lugar) + " · Domicilio y recogida</li>" +
       "<li>Pago: la mitad por transferencia al aprobar la vista previa y la otra mitad al recibir.</li></ul>" +
       (N.grupo_whatsapp ? '<a class="boton" href="' + esc(N.grupo_whatsapp) + '">Únase a nuestro grupo de ofertas</a>' : "") +
-      '<p class="enlace-diseno"><a href="diseno/">Diseño gráfico de Meraki Designs →</a></p>' +
+      '<p class="enlace-diseno"><a href="https://merakidesigns-cu.github.io/">Conozca Meraki Designs →</a></p>' +
       "<small>© " + new Date().getFullYear() + " Meraki Designs · ImpresionA, un servicio de Meraki Designs</small></div>";
 
     // chip activo según la sección visible

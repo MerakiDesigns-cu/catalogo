@@ -934,7 +934,7 @@
       el.insertAdjacentHTML("beforeend", '<section class="tarjeta-form" data-p="' + p.fila + '">' +
         "<h2>" + esc(p.nombre || "Sin nombre") + ' <small class="nota">· ' + esc(p.fecha) + " · " + esc(p.pedido) + "</small></h2>" +
         '<p class="nota">Tel. ' + esc(p.telefono) + " · " + p.cup + " CUP" + (p.express ? " · con express" : "") +
-        (p.referido ? " · invitado por <b>" + esc(p.referido) + "</b> (si es su primera compra, gana la medalla Altavoz)" : "") + "</p>" +
+        (p.referido ? " · invitado por <b>" + esc(p.referido) + "</b> (gana la medalla Altavoz si es un cliente nuevo y el pedido es de 1800 CUP o más; aprueba solo cuando esté cobrado)" : "") + "</p>" +
         '<ul class="avisos">' + p.lineas.map(function (l) { return "<li>" + (l.q > 1 ? l.q + " × " : "") + esc(l.nombre) + " — " + l.cup + " CUP</li>"; }).join("") + "</ul>" +
         '<label class="campo"><span>Tarjeta</span><select class="p-cli"><option value="">Crear tarjeta nueva: ' + esc(p.nombre) + "</option>" + opciones + "</select>" +
         '<small>' + (cli ? "Encontrada por su teléfono." : "No hay ninguna tarjeta con este teléfono.") + "</small></label>" +

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="30mm" height="30mm" viewBox="24.8 24.8 1030.4 1030.4">
+  <title>Sticker Exceso (plantilla)</title>
+  <!-- Fijo: octógono exterior, fondo negro y filete blanco interior (trazo de 75.889 enmascarado = 37.94 hacia dentro) -->
+  <defs>
+    <mask id="exceso-mascara" maskUnits="userSpaceOnUse" x="-302.5" y="-302.5" width="1685" height="1685">
+      <rect x="-302.5" y="-302.5" width="1685" height="1685" fill="#fff"/>
+      <polygon points="731.389,77.947 348.611,77.947 77.946,348.612 77.946,731.39 348.611,1002.056 731.389,1002.056 1002.054,731.39 1002.054,348.612" fill="#000"/>
+    </mask>
+  </defs>
+  <g id="forma">
+    <polygon points="747.109,40 332.891,40 40,332.899 40,747.101 332.891,1040 747.109,1040 1040,747.101 1040,332.899" fill="#fff" stroke="#231f20" stroke-width="30.356" stroke-miterlimit="10"/>
+    <polygon points="731.389,77.947 348.611,77.947 77.946,348.612 77.946,731.39 348.611,1002.056 731.389,1002.056 1002.054,731.39 1002.054,348.612" fill="#000000"/>
+    <polygon points="731.389,77.947 348.611,77.947 77.946,348.612 77.946,731.39 348.611,1002.056 731.389,1002.056 1002.054,731.39 1002.054,348.612" fill="none" stroke="#ffffff" stroke-width="75.889" stroke-miterlimit="10" mask="url(#exceso-mascara)"/>
+  </g>
+  <!-- Editable: Helvetica Neue Bold 148.318, mayúsculas, centrado en x=540, interlineado 177.982 -->
+  <g id="textos" font-family="'Helvetica Neue', 'Helvetica Neue LT Std', Helvetica, Arimo, Arial, sans-serif" font-weight="700" font-size="148.318" fill="#ffffff" text-anchor="middle" style="text-transform:uppercase">
+    <text id="linea1" x="540" y="505.834" data-ancho-max="860">EXCESO</text>
+    <text id="linea2" x="540" y="683.816" data-ancho-max="860">FLOW</text>
+  </g>
+</svg>

@@ -383,7 +383,7 @@
       "id": "polaroids",
       "categoria": "fotografia",
       "destacado": true,
-      "nombre": "Polaroids 5×8 cm",
+      "nombre": "Polaroids",
       "foto": "10-polaroids-uta",
       "descripcion": "Sus fotos favoritas con el marco blanco de las polaroids. Ideales para regalar o decorar su espacio. Las fotos se envían por WhatsApp después de hacer el pedido.",
       "variantes": [
@@ -408,20 +408,22 @@
             "vale": "Polaroids Express (12)"
           }
         }
-      ]
+      ],
+      "fotoLista": "polaroids-generica"
     },
     {
       "id": "foto-10x15",
       "categoria": "fotografia",
-      "nombre": "Foto 10×15 cm",
+      "nombre": "Foto estándar",
       "foto": "foto-10x15cm-p4i",
-      "descripcion": "Una foto clásica en papel fotográfico.",
+      "descripcion": "Una foto clásica de 10×15 cm en papel fotográfico.",
       "usd": 1,
       "vale": "Foto Estándar",
       "express": {
         "usd": 1.35,
         "vale": "Foto Estándar Express"
-      }
+      },
+      "fotoLista": "foto-10x15-generica"
     },
     {
       "id": "carretes",
@@ -451,7 +453,8 @@
             "vale": "Carrete 4 fotos Express"
           }
         }
-      ]
+      ],
+      "fotoLista": "carretes-generica"
     },
     {
       "id": "iman",
@@ -466,7 +469,8 @@
         "usd": 3.44,
         "antes": 4.05,
         "vale": "Foto en Imán Express"
-      }
+      },
+      "fotoLista": "iman-generica"
     },
     {
       "id": "poster-personalizado",
@@ -483,7 +487,8 @@
           "express": {
             "usd": 2.16,
             "vale": "Poster S Express"
-          }
+          },
+          "foto": "poster-personalizado-15x20cm"
         },
         {
           "nombre": "20×25 cm",
@@ -500,7 +505,8 @@
           "vale": "Poster XL",
           "foto": "poster-30x45cm-personalizado-cil"
         }
-      ]
+      ],
+      "fotoLista": "poster-personalizado-generica"
     },
     {
       "id": "poster-album",
@@ -532,7 +538,8 @@
           "vale": "Album Poster XL",
           "foto": "album-poster-xl"
         }
-      ]
+      ],
+      "fotoLista": "poster-album-generica"
     },
     {
       "id": "poster-pelicula-serie",
@@ -564,7 +571,8 @@
           "vale": "Media Poster XL",
           "foto": "film-poster-xl"
         }
-      ]
+      ],
+      "fotoLista": "poster-pelicula-serie-generica"
     },
     {
       "id": "noche-estrellada",
@@ -607,7 +615,8 @@
           "vale": "Starmap XL",
           "foto": "noche-estrellada-xl"
         }
-      ]
+      ],
+      "fotoLista": "noche-estrellada-generica"
     },
     {
       "id": "spotify",
@@ -649,7 +658,8 @@
             "vale": "Spotify M Express"
           }
         }
-      ]
+      ],
+      "fotoLista": "spotify-generica"
     },
     {
       "id": "stickers-5",
@@ -692,7 +702,8 @@
             "vale": "20 stickers 5cm Express"
           }
         }
-      ]
+      ],
+      "fotoLista": "stickers-5-generica"
     },
     {
       "id": "stickers-7",
@@ -722,7 +733,8 @@
             "vale": "12 stickers 7cm Express"
           }
         }
-      ]
+      ],
+      "fotoLista": "stickers-7-generica"
     },
     {
       "id": "stickers-10",
@@ -752,7 +764,8 @@
             "vale": "4 stickers 10cm Express"
           }
         }
-      ]
+      ],
+      "fotoLista": "stickers-10-generica"
     },
     {
       "id": "nutrition-facts",
@@ -772,7 +785,8 @@
       "express": {
         "usd": 1.08,
         "vale": "Sticker Nutrition Facts Express"
-      }
+      },
+      "fotoLista": "nutrition-facts-generica"
     },
     {
       "id": "exceso",
@@ -793,7 +807,8 @@
       "express": {
         "usd": 0.34,
         "vale": "Sticker Exceso personalizado Express"
-      }
+      },
+      "fotoLista": "exceso-generica"
     },
     {
       "id": "tarjetas",
@@ -820,7 +835,8 @@
           "vale": "Tarjetas de Presentación (50u)",
           "foto": "50-tarjetas-bristol"
         }
-      ]
+      ],
+      "fotoLista": "tarjetas-generica"
     },
     {
       "id": "tarjetas-hilo",
@@ -847,7 +863,8 @@
           "vale": "Tarjetas de Presentación hilo (50u)",
           "foto": "50-tarjetas-cartulina-hilo"
         }
-      ]
+      ],
+      "fotoLista": "tarjetas-hilo-generica"
     },
     {
       "id": "exhibidor-acrilico",
@@ -873,7 +890,8 @@
           "vale": "Exhibidor acrílico 14.5x8",
           "foto": "exhibidor-acrilico-14x8"
         }
-      ]
+      ],
+      "fotoLista": "exhibidor-acrilico-generica"
     },
     {
       "id": "solapin",
@@ -882,12 +900,13 @@
       "foto": "solapin-eventos",
       "descripcion": "Solapín de 7×10,5 cm con su impresión en cartulina y cordel incluido. Ideal para eventos, ferias y equipos de trabajo.",
       "usd": 2,
-      "vale": "Solapín para eventos"
+      "vale": "Solapín para eventos",
+      "fotoLista": "solapin-generica"
     },
     {
       "id": "stickers-negocio-40",
       "categoria": "emprendimientos",
-      "nombre": "40 stickers de hasta 5 cm",
+      "nombre": "Stickers para tu negocio",
       "foto": "stickers-hasta-5cm-40u",
       "descripcion": "40 stickers de hasta 5 cm con el logo de su negocio, para empaques y bolsas.",
       "campos": [
@@ -901,7 +920,8 @@
       "express": {
         "usd": 10.8,
         "vale": "40 stickers hasta 5cm Express"
-      }
+      },
+      "fotoLista": "stickers-negocio-40-generica"
     }
   ],
   "posters_xl": {

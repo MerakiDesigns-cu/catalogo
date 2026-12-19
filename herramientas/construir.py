@@ -88,7 +88,7 @@ def datos_publicos(c, tasa):
         }
         if estado == "agotado":
             q["agotado"] = True
-        for k_in, k_out in (("destacado", "dest"), ("campos", "campos"), ("contiene", "contiene")):
+        for k_in, k_out in (("destacado", "dest"), ("campos", "campos"), ("contiene", "contiene"), ("fotoLista", "lista")):
             if p.get(k_in):
                 q[k_out] = p[k_in]
         productos.append(q)
@@ -113,7 +113,10 @@ def datos_publicos(c, tasa):
     return {
         "negocio": {k: n[k] for k in ("nombre", "submarca", "lema", "lugar", "whatsapp", "instagram",
                                        "email", "grupo_whatsapp", "horario", "domicilio", "recogida", "cintillo")}
-                   | {"tarjeta_api": n.get("tarjeta_api", "")},
+                   | {"tarjeta_api": n.get("tarjeta_api", ""),
+                      # La dirección del local, que va en el vale cuando el cliente recoge (Daniel, 18/12). Se puede
+                      # cambiar desde catalogo.json › negocio › direccion_local; si falta, esta
+                      "direccion_local": n.get("direccion_local", "Calle 88 #515 entre 5taA y 5taB, Playa")},
         # activo pero sin título ni texto (pasa al vaciarlo en la app de gestión): no se muestra
         "evento": n["evento"] if n.get("evento", {}).get("activo") and
                   (n["evento"].get("titulo", "").strip() or n["evento"].get("texto", "").strip()) else None,
@@ -288,6 +291,27 @@ def grandes():
     return validas
 
 
+def galeria_stickers():
+    """La galería de stickers (la prepara herramientas/stickers.py): solo cuántos hay en cada hoja.
+    Las imágenes (web/img/stickers/hoja-NN.webp) no se descargan hasta que el cliente abre la galería.
+    None si no está preparada o falta alguna imagen."""
+    archivo = DATOS / "stickers.json"
+    if not archivo.exists():
+        return None
+    g = json.loads(archivo.read_text(encoding="utf-8"))
+    faltan = [h["n"] for h in g["hojas"] if not (WEB / "img" / "stickers" / f'hoja-{h["n"]}.webp').exists()]
+    if faltan:
+        print("AVISO: faltan imágenes de la galería de stickers (hojas " + ", ".join(faltan) + "); la galería no sale")
+        return None
+    print(f'Galería de stickers: {sum(h["total"] for h in g["hojas"])} en {len(g["hojas"])} hojas')
+    # cats: [nombre, "H01-02 H01-03 …"] en el orden de stickers-ajustes.json (sin categorías, una por hoja)
+    cats = [[c["nombre"], " ".join(c["codigos"])] for c in g.get("categorias", [])] or \
+           [[f'Hoja {int(h["n"])}', " ".join(f'H{h["n"]}-{i:02d}' for i in range(1, h["total"] + 1))] for h in g["hojas"]]
+    # Cada hoja lleva una huella de su imagen (?v=…): si se regenera, el móvil no usa la copia vieja que guardó
+    huella = lambda n: hashlib.sha1((WEB / "img" / "stickers" / f"hoja-{n}.webp").read_bytes()).hexdigest()[:8]
+    return {"col": g["columnas"], "hojas": [[h["n"], h["total"], huella(h["n"])] for h in g["hojas"]], "cats": cats}
+
+
 def incrustar(plantilla, css, js, datos):
     datos_js = "window.CAT=" + json.dumps(datos, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/") + ";"
     return (plantilla.replace("/*ESTILOS*/", css)
@@ -369,7 +393,7 @@ def main():
     datos["portada"] = ofertas_portada(c, datos["productos"], portada.get("mas_vendido"), semana)
     print("Portada (semana %d): %s" % (semana, ", ".join(f'{o["id"]}/{o["vi"]}{" Express" if o["ex"] else ""}'
                                                           for o in datos["portada"])))
-    faltan =sorted({p["foto"] for p in datos["productos"]} | {v["foto"] for p in datos["productos"] for v in p["v"] if v.get("foto")}
+    faltan =sorted({p["foto"] for p in datos["productos"]} | {p["lista"] for p in datos["productos"] if p.get("lista")} | {v["foto"] for p in datos["productos"] for v in p["v"] if v.get("foto")}
                     | {k["banner"] for k in datos["categorias"]})
     faltan = [f for f in faltan if not (WEB / "img" / f"{f}.webp").exists()]
     if faltan:
@@ -380,6 +404,7 @@ def main():
     shutil.copytree(WEB, SALIDA, ignore=shutil.ignore_patterns("*.css", "app.js", "diseno.js", "admin.js", "*.plantilla.html"))
     datos["miniaturas"] = miniaturas(posters={t["foto"] for t in c["posters_xl"]["titulos"]})
     datos["grandes"] = grandes()
+    datos["galeria"] = galeria_stickers()
 
     base = c["negocio"].get("ruta_web", "/catalogo/")
     css = compactar_css((WEB / "estilos.css").read_text(encoding="utf-8")).replace("__BASE__", base)

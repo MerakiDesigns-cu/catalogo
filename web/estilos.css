@@ -5,6 +5,15 @@
   font-weight: 200 1000;
   font-display: swap;
 }
+/* Roboto: solo la usa la plantilla de Nutrition Facts; el navegador la descarga solo al abrir esa ficha */
+@font-face { font-family: "Roboto"; src: url("__BASE__fuentes/roboto-400.woff") format("woff"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Roboto"; src: url("__BASE__fuentes/roboto-700.woff") format("woff"); font-weight: 700; font-display: swap; }
+/* Arimo Bold: sustituto libre de Helvetica Neue Bold (sin licencia web) para el sticker Exceso. Mismo ancho que Helvetica */
+@font-face { font-family: "Arimo"; src: url("__BASE__fuentes/arimo-700.woff") format("woff"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Arimo"; src: url("__BASE__fuentes/arimo-500.woff") format("woff"); font-weight: 500; font-display: swap; }
+/* Montserrat: la letra del .ai de la Noche estrellada (libre, OFL); se descarga solo al abrir esa ficha */
+@font-face { font-family: "Montserrat"; src: url("__BASE__fuentes/montserrat-400.woff") format("woff"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Montserrat"; src: url("__BASE__fuentes/montserrat-500.woff") format("woff"); font-weight: 500; font-display: swap; }
 @font-face {
   font-family: "Quicksand";
   src: url("__BASE__fuentes/quicksand.woff2") format("woff2");
@@ -44,6 +53,12 @@ img { display: block; max-width: 100%; }
 button, input, textarea, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 a { color: inherit; }
+/* Al pulsar: sin el halo azul del móvil; lo que se toca se encoge un poco. Se usa «scale» para no pisar
+   los «transform» que ya tienen algunos elementos, y :where() para que cada uno conserve su transición. */
+html { -webkit-tap-highlight-color: transparent; }
+:where(button, a, summary, label) { transition: scale .15s ease-out; }
+:where(button:not([disabled]), a, summary, .opciones label, .estrellas-fila label):active { scale: .95; transition-duration: .05s; }
+@media (prefers-reduced-motion: reduce) { :where(button:not([disabled]), a, summary, .opciones label, .estrellas-fila label):active { scale: 1; opacity: .75; } }
 .oculto { display: none !important; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 :focus-visible { outline: 3px solid var(--naranja); outline-offset: 2px; }
@@ -113,7 +128,6 @@ a { color: inherit; }
   border-radius: 999px; border: 2px solid var(--negro); background: var(--naranja); color: var(--negro);
   font-weight: 700; text-decoration: none; letter-spacing: .02em;
 }
-.boton:active { transform: translateY(1px); }
 .boton.secundario { background: transparent; border-color: rgba(224, 222, 218, .5); color: var(--hueso); }
 .boton.ancho { width: 100%; }
 .boton[disabled] { opacity: .45; cursor: not-allowed; }
@@ -350,6 +364,29 @@ a { color: inherit; }
 .hoja .cuerpo { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; }
 .hoja .pie-hoja { flex: none; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: var(--fondo); border-top: 1px solid var(--linea); }
 .ficha-foto { width: 100%; max-width: 480px; height: auto; aspect-ratio: 1; object-fit: cover; margin: 0 auto; background: var(--papel); }
+/* Express (Diseño y Daniel, 19/12): va fuera de la foto. La caja mide siempre lo mismo; al marcar Express la foto se
+   encoge entera y deja ver un marco negro con el aviso. No tapa la foto ni mueve lo de abajo */
+.foto-caja { position: relative; width: 100%; max-width: 480px; margin: 0 auto; aspect-ratio: 1; overflow: hidden; background: var(--negro); }
+.foto-caja .ficha-foto { position: absolute; left: 50%; bottom: 0; width: 100%; max-width: none; transform: translateX(-50%);
+  transition: width .35s cubic-bezier(.16, 1, .3, 1), bottom .35s cubic-bezier(.16, 1, .3, 1), border-radius .35s; }
+.aviso-express { position: absolute; inset: 0 0 auto; height: 15%; display: flex; align-items: center; justify-content: center; gap: 8px;
+  color: var(--naranja); font: 900 clamp(15px, 4.6vw, 19px)/1 var(--titular); opacity: 0; pointer-events: none; transition: opacity .2s; }
+.aviso-express svg { width: 1.25em; height: 1.25em; flex: none; }
+.aviso-express span { color: var(--hueso); font: 700 .78em/1 var(--letra); }
+.es-express .foto-caja .ficha-foto { width: 82%; bottom: 3%; border-radius: 14px; }
+.es-express .aviso-express { opacity: 1; transition-delay: .12s; }
+.es-express .interruptor { border-color: var(--negro); background: var(--naranja); }
+.es-express .interruptor small { color: var(--negro); }
+.es-express .interruptor input { accent-color: var(--negro); }
+/* En los diseños con vista previa, el marco va alrededor de la vista previa (que se encoge hacia abajo) */
+.ficha-vivo { position: relative; transition: background-color .35s; }
+.ficha-vivo .aviso-express { inset: 14px 0 auto; height: 30px; }
+.ficha-vivo .aviso-express svg { width: 1.25em; height: 1.25em; max-height: none; }
+.ficha-vivo #vivo { transform-origin: 50% 100%; transition: transform .35s cubic-bezier(.16, 1, .3, 1); }
+.es-express .ficha-vivo { background: var(--negro); }
+.es-express .ficha-vivo #vivo { transform: scale(.82); }
+.es-express .ficha-vivo p, .es-express .ficha-vivo .nota-vista { color: var(--hueso-suave); }
+@media (prefers-reduced-motion: reduce) { .foto-caja .ficha-foto, .aviso-express, .ficha-vivo, .ficha-vivo #vivo { transition: none; } }
 .ficha { padding: 18px 16px 24px; display: grid; gap: 18px; }
 .ficha h3 { margin: 0; font-family: var(--titular); font-weight: 800; font-size: 24px; line-height: 1.15; }
 .ficha .precio b { font-size: 28px; }
@@ -382,6 +419,86 @@ a { color: inherit; }
 .campo.error input, .campo.error textarea { border-color: var(--error); border-width: 2px; }
 .campo .msg-error, .texto-error { color: var(--error); font-size: 13.5px; font-weight: 600; margin: 4px 0 0; }
 .nota { font-size: 13.5px; color: var(--suave); margin: 0; }
+
+/* ---------- Personalizador de los diseños propios (app.js › PERSONALIZABLES) ---------- */
+.ficha-vivo { display: grid; justify-items: center; gap: 8px; padding: 22px 16px 14px; background: var(--papel); }
+.ficha-vivo #vivo { width: min(86vw, 360px); min-height: 200px; display: grid; place-items: center; }
+.ficha-vivo svg { display: block; width: 100%; height: auto; max-height: 52vh; }
+/* Las plantillas parten de la letra normal, como en Illustrator: sin esto heredarían el 600 de la página */
+.ficha-vivo svg, .st-plantilla svg { font-weight: 400; font-style: normal; letter-spacing: normal; word-spacing: normal; text-transform: none; line-height: normal; }
+.ficha-vivo p { margin: 0; font-size: 12.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--suave); }
+/* Daniel (17/12): en todos los diseños, los textos que el cliente puede cambiar parpadean suavemente en naranja
+   mientras siguen con el ejemplo; cuando escribe el suyo, dejan de parpadear. Solo cambia el color (fill): el
+   0 % y el 100 % son el color propio del texto */
+.pz-ejemplo { animation: pz-parpadeo 1.8s ease-in-out infinite; }
+@keyframes pz-parpadeo { 50% { fill: #f89127; fill-opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .pz-ejemplo { animation: none; fill: #f89127; } }
+.ficha-vivo .nota-vista { max-width: 34em; margin-top: -2px; font-size: 13px; line-height: 1.4; text-align: center; color: var(--suave); }
+/* Exceso: Arimo primero (lo recomienda Diseño), para que se vea igual en todos los móviles */
+.pz-exceso #textos, .st-exceso #textos { font-family: Arimo, "Helvetica Neue", Helvetica, Arial, sans-serif; }
+.pz-mas { border: 1.5px solid var(--linea); border-radius: 14px; background: var(--superficie); padding: 0 14px; }
+.pz-mas summary { cursor: pointer; padding: 13px 0; font-weight: 700; font-size: 14.5px; }
+.pz-mas summary small { font-weight: 600; color: var(--suave); }
+.pz-mas[open] { padding-bottom: 14px; display: grid; gap: 10px; }
+.pz-color > div { display: flex; align-items: center; gap: 12px; }
+.pz-mas .pz-color input[type=color] { width: 56px; min-height: 0; height: 44px; padding: 2px; border-radius: 12px; border: 1.5px solid var(--linea); background: var(--fondo); }
+.pz-mas input[type=file] { font-size: 14px; }
+.pz-fila { display: grid; grid-template-columns: 18px minmax(0, 1fr) 84px; gap: 8px; align-items: center; }
+.pz-fila span { font-size: 13px; font-weight: 700; color: var(--suave); text-align: right; }
+.pz-fila input, .pz-mas .campo input { width: 100%; min-height: 44px; padding: 9px 12px; border-radius: 12px; border: 1.5px solid var(--linea); background: var(--fondo); font-size: 16px; }
+
+/* ---------- Galería de stickers (app.js › abrirGaleria) ----------
+   Cada sticker es un recorte de la imagen de su hoja (background-position); la imagen la pone --atlas cuando
+   la hoja se acerca. Seleccionado: anillo naranja con su código encima */
+.eleccion-galeria { display: grid; gap: 10px; padding: 14px; border-radius: 16px; border: 2px solid var(--naranja); background: var(--superficie); }
+.eleccion-galeria b { display: block; font-size: 15px; }
+.eleccion-galeria small { color: var(--suave); font-size: 13px; }
+.eleccion-galeria .boton { justify-self: start; }
+.mini-stickers { list-style: none; margin: 0 0 4px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.mini-stickers li { width: 48px; height: 48px; border-radius: 10px; background-color: var(--papel); background-repeat: no-repeat; }
+.galeria { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; background: var(--fondo); }
+.galeria > header { display: flex; align-items: center; gap: 8px; padding: 8px 12px 8px 6px; background: var(--negro); color: var(--hueso); flex: none; }
+.galeria > header .boton-icono { flex: none; }
+/* Categorías: una fila de chips que se desliza a los lados */
+.g-chips { display: flex; gap: 8px; overflow-x: auto; padding: 10px 12px; background: var(--fondo); border-bottom: 1px solid var(--linea); flex: none; scrollbar-width: none; }
+.g-chips::-webkit-scrollbar { display: none; }
+.g-chips a { flex: none; padding: 7px 14px; border-radius: 999px; border: 1.5px solid var(--linea); background: var(--superficie); color: var(--negro); font-size: 13.5px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+.g-chips a:first-child { border-color: var(--naranja); }
+.g-cat { scroll-margin-top: 8px; }
+.g-cat h4 small { font-weight: 600; color: var(--suave); letter-spacing: 0; }
+.falta-poco { margin: 4px 0 0; font-size: 13.5px; font-weight: 600; color: var(--negro); }
+/* Diseños originales personalizables: la forma del sticker dibujada aquí, con el texto cambiando */
+.g-originales { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.g-original { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 12px; border-radius: 16px; border: 2px solid var(--naranja); background: var(--superficie); color: var(--negro); text-decoration: none; }
+.g-original b { font-size: 15px; }
+.g-original small { font-size: 12.5px; line-height: 1.35; color: var(--suave); }
+.g-original .precio-mini { font-weight: 800; font-size: 14px; }
+.g-original .boton { margin-top: auto; }
+.st-plantilla { align-self: center; display: grid; place-items: center; width: 100%; height: 150px; margin: 2px 0 6px; }
+.st-plantilla svg { display: block; width: 100%; height: 100%; }
+.st-plantilla #textos { transition: opacity .25s ease; }
+.st-plantilla.cambia #textos { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .st-plantilla #textos { transition: none; } }.galeria > header div { flex: 1; min-width: 0; }
+.galeria h3 { margin: 0; font-family: var(--titular); font-weight: 900; font-size: 17px; text-transform: uppercase; letter-spacing: .04em; }
+.galeria header p { margin: 2px 0 0; font-size: 13px; color: var(--naranja); font-weight: 700; }
+.galeria-cuerpo { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px 12px calc(24px + env(safe-area-inset-bottom)); }
+.g-cat h4 { margin: 18px 4px 8px; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--suave); }
+.g-rejilla { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+@media (min-width: 480px) { .g-rejilla { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.g-st { position: relative; aspect-ratio: 1; padding: 0; border: 0; border-radius: 14px; cursor: pointer;
+  background-color: var(--papel); background-repeat: no-repeat; }
+.g-st::after { content: ""; position: absolute; inset: 0; border-radius: inherit; border: 3px solid transparent; }
+.g-st.elegido::after { border-color: var(--naranja); }
+.g-cod { position: absolute; left: 6px; bottom: 6px; padding: 1px 6px; border-radius: 6px; font-size: 11px; font-weight: 700; line-height: 1.5;
+  background: var(--negro); color: var(--hueso); opacity: 0; }
+.g-st.elegido .g-cod { opacity: 1; background: var(--naranja); color: var(--negro); }
+.g-st:focus-visible { outline: 3px solid var(--naranja); outline-offset: 2px; }
+/* La tarjeta de la sección Stickers: tres stickers de muestra, abiertos en abanico */
+.abanico-stickers { display: flex; justify-content: center; margin-bottom: 10px; }
+.abanico-stickers i { width: 64px; height: 64px; background-repeat: no-repeat; }
+.abanico-stickers i:nth-child(1) { transform: rotate(-10deg) translateX(10px); }
+.abanico-stickers i:nth-child(2) { position: relative; z-index: 1; transform: translateY(-6px); }
+.abanico-stickers i:nth-child(3) { transform: rotate(10deg) translateX(-10px); }
 .fila-accion { display: flex; gap: 10px; align-items: center; }
 .cantidad { display: flex; align-items: center; border: 1.5px solid var(--negro); border-radius: 999px; height: 52px; flex: none; }
 .cantidad button { width: 44px; height: 100%; border: 0; background: transparent; font-size: 22px; font-weight: 700; }

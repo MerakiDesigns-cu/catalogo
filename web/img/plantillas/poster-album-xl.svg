@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1200" data-provisional="1">
+  <!-- PROVISIONAL (Web, 17/12/2026): imitación del «Póster de álbum» XL (30×45 cm, proporción 2:3) a partir de la foto
+       del catálogo. Daniel: el XL es distinto del 20×25, así que Diseño y motion tiene que dar DOS plantillas fieles.
+       Mismos id que poster-album.svg. Respecto al 20×25: más blanco alrededor de la portada, portada más pequeña en
+       proporción y más sitio para las canciones (caben más en una columna). -->
+  <rect x="2" y="2" width="796" height="1196" rx="26" fill="#ffffff" stroke="#1a171b" stroke-width="3"/>
+  <rect id="portada" x="110" y="70" width="580" height="580" rx="22" fill="#111"/>
+  <g transform="translate(400 360)">
+    <circle r="215" fill="#f89127"/>
+    <g fill="none" stroke="#1a171b" stroke-width="4.5" stroke-linecap="round">
+      <path d="M -165 35 A 168 168 0 0 1 52 -160"/>
+      <path d="M 146 -52 A 155 155 0 0 1 -34 151"/>
+      <path d="M -103 103 A 146 146 0 0 1 -145 26"/>
+    </g>
+    <circle r="76" fill="#1a171b"/>
+    <circle r="62" fill="none" stroke="#f89127" stroke-width="4"/>
+    <circle r="34" fill="#f89127"/>
+    <circle r="8" fill="#1a171b"/>
+  </g>
+  <rect x="110" y="70" width="580" height="580" rx="22" fill="#000" fill-opacity=".35"/>
+  <text id="portada-texto" x="400" y="368" font-family="Arimo, Arial, sans-serif" font-size="24" font-weight="700" fill="#ffffff" text-anchor="middle">Portada original del álbum</text>
+  <g font-family="Arimo, Arial, sans-serif" font-weight="700" fill="#1a171b">
+    <text id="album" x="400" y="726" font-size="42" text-anchor="middle" data-ancho-max="560">ALBUM NAME</text>
+  </g>
+  <rect x="335" y="742" width="130" height="4" rx="2" fill="#1a171b"/>
+  <!-- Canciones: zona de x=110 a x=520, de y=810 a y=1140 -->
+  <g id="canciones" font-family="Arimo, Arial, sans-serif" font-weight="700" fill="#1a171b" data-x="110" data-y0="810" data-y1="1140" data-ancho="410" data-max-col="16" data-numerar="1"/>
+  <rect id="color1" x="598" y="796" width="26" height="26" rx="5" fill="#1a171b"/>
+  <rect id="color2" x="631" y="796" width="26" height="26" rx="5" fill="#f89127"/>
+  <rect id="color3" x="664" y="796" width="26" height="26" rx="5" fill="#1a171b"/>
+  <g font-family="Arimo, Arial, sans-serif" font-weight="700" fill="#1a171b" text-anchor="end">
+    <text id="artista" x="690" y="852" font-size="30" data-ancho-max="220">ARTIST</text>
+    <text x="690" y="900" font-size="12">ALBUM LENGTH</text>
+    <text id="duracion" x="690" y="915" font-size="12" font-weight="400" data-ancho-max="200">00:00</text>
+    <text x="690" y="938" font-size="12">OUT ON</text>
+    <text id="salida" x="690" y="953" font-size="12" font-weight="400" data-ancho-max="200">XX XX, XXXX</text>
+    <text x="690" y="976" font-size="12">RELEASED BY</text>
+    <text id="sello" x="690" y="991" font-size="12" font-weight="400" data-ancho-max="200">X</text>
+  </g>
+</svg>

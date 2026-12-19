@@ -1,6 +1,8 @@
 /* Página de diseño gráfico: rango orientativo en CUP y consulta por WhatsApp. */
 (function () {
   "use strict";
+  // Safari en iPhone solo aplica :active (el efecto de pulsar) si la página escucha toques.
+  document.addEventListener("touchstart", function () {}, { passive: true });
   var C = window.CAT, N = C.negocio;
   var $ = function (s) { return document.querySelector(s); };
   var esc = function (s) {

@@ -20,7 +20,7 @@
     "domicilio": true,
     "recogida": true,
     "cintillo": [
-      "¡Encuentre el regalo perfecto con nuestros Super Combos!",
+      "¡Encuentra el regalo perfecto con nuestros Super Combos!",
       "Tenemos Express: listo el mismo día!"
     ],
     "evento": {
@@ -64,14 +64,14 @@
       "animacion": "fotografia",
       "nombre": "Fotografía",
       "banner": "sgsobcx7di",
-      "texto": "Polaroids, fotos, carretes e imanes: sus recuerdos, en papel fotográfico."
+      "texto": "Polaroids, fotos, carretes e imanes: tus recuerdos, en papel fotográfico."
     },
     {
       "id": "personalizados",
       "animacion": "posters",
       "nombre": "Pósters personalizados",
       "banner": "w8kgvb45kh",
-      "texto": "A su medida: su foto, un álbum, su película o el cielo de su fecha."
+      "texto": "A tu medida: tu foto, un álbum, tu película o el cielo de tu fecha."
     },
     {
       "id": "posters-xl",
@@ -86,24 +86,51 @@
       "animacion": "stickers",
       "nombre": "Stickers",
       "banner": "jdxz5e6zy3",
-      "texto": "Autoadhesivos de 5, 7 y 10 cm, con sus fotos, logos o ilustraciones."
+      "texto": "Autoadhesivos de 5, 7 y 10 cm, con tus fotos, logos o ilustraciones."
     },
     {
       "id": "emprendimientos",
       "nombre": "Emprendimientos",
       "banner": "g1a3gz16hl",
       "animacion": "emprendimientos",
-      "texto": "Para llevar la imagen de su negocio al siguiente nivel."
+      "texto": "Para llevar la imagen de tu negocio al siguiente nivel."
     }
   ],
   "productos": [
+    {
+      "id": "combo-navidad",
+      "categoria": "combos",
+      "destacado": true,
+      "nombre": "Combo de Navidad: 12 polaroids + 4 stickers",
+      "foto": "combo-navidad",
+      "descripcion": "12 polaroids de 5×8 cm y 4 stickers de 5 cm con tus fotos. Pídelo hasta el 24 de diciembre.",
+      "usd": 3.53,
+      "antes": 5,
+      "cupFijo": 3430,
+      "antesFijo": 4900,
+      "etiqueta": "Oferta de Navidad",
+      "hasta": "2026-12-24",
+      "vale": "Combo 12 pol, 4 stk Navidad",
+      "contiene": [
+        {
+          "id": "polaroids",
+          "variante": 1,
+          "n": 1
+        },
+        {
+          "id": "stickers-5",
+          "variante": 0,
+          "n": 1
+        }
+      ]
+    },
     {
       "id": "combo-xl-stickers-polaroids",
       "categoria": "combos",
       "destacado": true,
       "nombre": "Póster XL personalizado + 4 stickers + 6 polaroids",
       "foto": "poster-xl-personalizado-4-stickers-5-polaroids-qf8",
-      "descripcion": "Un póster de 30×45 cm con la imagen que usted quiera, 4 stickers de 5 cm y 6 polaroids de 5×8 cm.",
+      "descripcion": "Un póster de 30×45 cm con la imagen que quieras, 4 stickers de 5 cm y 6 polaroids de 5×8 cm.",
       "usd": 6.75,
       "antes": 7.5,
       "vale": "Combo 6 pol, 4 stk, 1 pos XL",
@@ -131,7 +158,7 @@
       "destacado": true,
       "nombre": "Póster de álbum + 2 canciones",
       "foto": "1-album-poster-2-canciones-5c5",
-      "descripcion": "El póster del álbum de su artista favorito y dos pósters de canciones estilo Spotify.",
+      "descripcion": "El póster del álbum de tu artista favorito y dos pósters de canciones estilo Spotify.",
       "usd": 5.85,
       "antes": 6.5,
       "vale": "Combo 1 alb, 2 canc",
@@ -175,7 +202,7 @@
       "categoria": "combos",
       "nombre": "6 polaroids + 4 stickers",
       "foto": "5-polaroids-5-stickers-80g",
-      "descripcion": "6 polaroids de 5×8 cm y 4 stickers de 5 cm con sus fotos.",
+      "descripcion": "6 polaroids de 5×8 cm y 4 stickers de 5 cm con tus fotos.",
       "usd": 2.7,
       "antes": 3,
       "vale": "Combo 6 pol, 4 stk",
@@ -340,7 +367,7 @@
       "categoria": "combos",
       "nombre": "Trío XL: noche estrellada + póster personalizado + póster de álbum",
       "foto": "combo-trio-xl",
-      "descripcion": "Tres pósters de 30×45 cm: el cielo de una fecha especial, una imagen que usted elija y el álbum de su artista favorito.",
+      "descripcion": "Tres pósters de 30×45 cm: el cielo de una fecha especial, una imagen que tú elijas y el álbum de tu artista favorito.",
       "usd": 11.7,
       "antes": 13,
       "vale": "Combo star XL, pos XL, alb XL",
@@ -385,7 +412,7 @@
       "destacado": true,
       "nombre": "Polaroids",
       "foto": "10-polaroids-uta",
-      "descripcion": "Sus fotos favoritas con el marco blanco de las polaroids. Ideales para regalar o decorar su espacio. Las fotos se envían por WhatsApp después de hacer el pedido.",
+      "descripcion": "Tus fotos favoritas con el marco blanco de las polaroids. Ideales para regalar o decorar tu espacio. Las fotos se envían por WhatsApp después de hacer el pedido.",
       "variantes": [
         {
           "nombre": "6 polaroids",
@@ -461,7 +488,7 @@
       "categoria": "fotografia",
       "nombre": "Foto en imán",
       "foto": "foto-en-iman",
-      "descripcion": "Su foto de 4,5×6 cm en un imán para la nevera.",
+      "descripcion": "Tu foto de 4,5×6 cm en un imán para la nevera.",
       "usd": 2.55,
       "antes": 3,
       "vale": "Foto en Imán",
@@ -513,7 +540,7 @@
       "categoria": "personalizados",
       "nombre": "Póster de álbum",
       "foto": "album-poster-personalizado-3my",
-      "descripcion": "La portada y las canciones del álbum de su artista favorito, en un póster.",
+      "descripcion": "La portada y las canciones del álbum de tu artista favorito, en un póster.",
       "campos": [
         {
           "id": "album",
@@ -546,7 +573,7 @@
       "categoria": "personalizados",
       "nombre": "Póster de película o serie",
       "foto": "film-poster-zpl",
-      "descripcion": "Díganos el nombre de su película o serie favorita y le preparamos su póster.",
+      "descripcion": "Dinos el nombre de tu película o serie favorita y te preparamos tu póster.",
       "campos": [
         {
           "id": "titulo",
@@ -579,7 +606,7 @@
       "categoria": "personalizados",
       "nombre": "Noche estrellada",
       "foto": "noche-estrellada-q-yzk",
-      "descripcion": "El mapa del cielo tal como estaba en una fecha y un lugar especiales, con su dedicatoria.",
+      "descripcion": "El mapa del cielo tal como estaba en una fecha y un lugar especiales, con tu dedicatoria.",
       "campos": [
         {
           "id": "fecha",
@@ -623,7 +650,7 @@
       "categoria": "personalizados",
       "nombre": "Póster de canción estilo Spotify",
       "foto": "poster-de-spotify-personalizado-20x25cm-5m0",
-      "descripcion": "Su canción favorita con el diseño del reproductor de Spotify: la portada, el minuto exacto y los botones.",
+      "descripcion": "Tu canción favorita con el diseño del reproductor de Spotify: la portada, el minuto exacto y los botones.",
       "campos": [
         {
           "id": "cancion",
@@ -667,7 +694,7 @@
       "destacado": true,
       "nombre": "Stickers de 5 cm",
       "foto": "stickers-5cm-stf",
-      "descripcion": "Stickers de 5×5 cm en papel fotográfico autoadhesivo, con las imágenes que usted quiera.",
+      "descripcion": "Stickers de 5×5 cm en papel fotográfico autoadhesivo, con las imágenes que quieras.",
       "variantes": [
         {
           "nombre": "4 stickers",
@@ -770,9 +797,9 @@
     {
       "id": "nutrition-facts",
       "categoria": "stickers",
-      "nombre": "Sticker «Nutrition Facts» de su facultad",
+      "nombre": "Sticker «Nutrition Facts» de tu facultad",
       "foto": "sticker-de-nutrition-facts",
-      "descripcion": "Nuestro diseño de tabla nutricional, con su facultad.",
+      "descripcion": "Nuestro diseño de tabla nutricional, con tu facultad.",
       "campos": [
         {
           "id": "facultad",
@@ -793,7 +820,7 @@
       "categoria": "stickers",
       "nombre": "Sticker «Exceso» personalizado",
       "foto": "exceso-personalizado",
-      "descripcion": "Nuestro sticker de advertencia «Exceso de…», con el texto que usted quiera.",
+      "descripcion": "Nuestro sticker de advertencia «Exceso de…», con el texto que quieras.",
       "campos": [
         {
           "id": "texto",
@@ -815,11 +842,11 @@
       "categoria": "emprendimientos",
       "nombre": "Tarjetas de presentación",
       "foto": "10-tarjetas-de-presentacion",
-      "descripcion": "Tarjetas de presentación impresas en cartulina bristol. Si aún no tiene el diseño, se lo hacemos.",
+      "descripcion": "Tarjetas de presentación impresas en cartulina bristol. Si aún no tienes el diseño, te lo hacemos.",
       "campos": [
         {
           "id": "negocio",
-          "etiqueta": "Tiene diseño o la diseñamos desde 0?"
+          "etiqueta": "¿Tienes diseño o la diseñamos desde 0?"
         }
       ],
       "variantes": [
@@ -843,11 +870,11 @@
       "categoria": "emprendimientos",
       "nombre": "Tarjetas de presentación en cartulina de hilo",
       "foto": "10-tarjetas-cartulina-hilo",
-      "descripcion": "Tarjetas de presentación impresas en cartulina de hilo, con textura. Si aún no tiene el diseño, se lo hacemos.",
+      "descripcion": "Tarjetas de presentación impresas en cartulina de hilo, con textura. Si aún no tienes el diseño, te lo hacemos.",
       "campos": [
         {
           "id": "negocio",
-          "etiqueta": "Tiene diseño o la diseñamos desde 0?"
+          "etiqueta": "¿Tienes diseño o la diseñamos desde 0?"
         }
       ],
       "variantes": [
@@ -871,11 +898,11 @@
       "categoria": "emprendimientos",
       "nombre": "Exhibidor de acrílico",
       "foto": "exhibidor-acrilico-8x5",
-      "descripcion": "Exhibidor de acrílico para mostrador, con su impresión en cartulina.",
+      "descripcion": "Exhibidor de acrílico para mostrador, con tu impresión en cartulina.",
       "campos": [
         {
           "id": "negocio",
-          "etiqueta": "Tiene diseño o lo diseñamos desde 0?"
+          "etiqueta": "¿Tienes diseño o lo diseñamos desde 0?"
         }
       ],
       "variantes": [
@@ -898,7 +925,7 @@
       "categoria": "emprendimientos",
       "nombre": "Solapín para eventos",
       "foto": "solapin-eventos",
-      "descripcion": "Solapín de 7×10,5 cm con su impresión en cartulina y cordel incluido. Ideal para eventos, ferias y equipos de trabajo.",
+      "descripcion": "Solapín de 7×10,5 cm con tu impresión en cartulina y cordel incluido. Ideal para eventos, ferias y equipos de trabajo.",
       "usd": 2,
       "vale": "Solapín para eventos",
       "fotoLista": "solapin-generica"
@@ -908,11 +935,11 @@
       "categoria": "emprendimientos",
       "nombre": "Stickers para tu negocio",
       "foto": "stickers-hasta-5cm-40u",
-      "descripcion": "40 stickers de hasta 5 cm con el logo de su negocio, para empaques y bolsas.",
+      "descripcion": "40 stickers de hasta 5 cm con el logo de tu negocio, para empaques y bolsas.",
       "campos": [
         {
           "id": "negocio",
-          "etiqueta": "Tiene diseño o la diseñamos desde 0?"
+          "etiqueta": "¿Tienes diseño o la diseñamos desde 0?"
         }
       ],
       "usd": 8,

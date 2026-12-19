@@ -63,8 +63,9 @@ def slug(s):
 
 
 def variante(v, tasa):
-    cup = a_cup(v["usd"], tasa)
-    antes = a_cup(v.get("antes"), tasa)
+    # «cupFijo»: precio de una promoción, el mismo aunque cambie la tasa
+    cup = v.get("cupFijo") or a_cup(v["usd"], tasa)
+    antes = v.get("antesFijo") or a_cup(v.get("antes"), tasa)
     out = {"n": v.get("nombre"), "cup": cup, "vale": v["vale"]}
     if antes and antes > cup:
         out["antes"] = antes
@@ -81,14 +82,18 @@ def datos_publicos(c, tasa):
         estado = p.get("estado", "activo")
         if estado == "oculto":
             continue
-        variantes = p.get("variantes") or [{k: p[k] for k in ("usd", "antes", "vale", "express") if k in p}]
+        # «hasta»: último día (hora de La Habana) en que se puede pedir
+        hoy = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=5)).date().isoformat()
+        if p.get("hasta") and p["hasta"] < hoy:
+            continue
+        variantes = p.get("variantes") or [{k: p[k] for k in ("usd", "antes", "vale", "express", "cupFijo", "antesFijo") if k in p}]
         q = {
             "id": p["id"], "cat": p["categoria"], "nombre": p["nombre"], "foto": p["foto"],
             "desc": p.get("descripcion", ""), "v": [variante(v, tasa) for v in variantes],
         }
         if estado == "agotado":
             q["agotado"] = True
-        for k_in, k_out in (("destacado", "dest"), ("campos", "campos"), ("contiene", "contiene"), ("fotoLista", "lista")):
+        for k_in, k_out in (("destacado", "dest"), ("campos", "campos"), ("contiene", "contiene"), ("fotoLista", "lista"), ("hasta", "hasta"), ("etiqueta", "etq")):
             if p.get(k_in):
                 q[k_out] = p[k_in]
         productos.append(q)

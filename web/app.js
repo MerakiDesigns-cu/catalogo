@@ -13,6 +13,9 @@
   var norm = function (s) { return String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase(); };
   var img = function (f) { return "img/" + f + ".webp"; };
   // Miniatura de 320 px (la genera construir.py) para tarjetas y carrito; la ficha usa la de 480 px.
+  // Las promociones con fecha («hasta») desaparecen al pasar su último día, aunque la web no se haya vuelto a construir
+  var hoyHabana = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Havana" }).format(new Date());
+  C.productos = C.productos.filter(function (p) { return !p.hasta || p.hasta >= hoyHabana; });
   var mini = function (f) { return C.miniaturas ? "img/mini/" + f + ".webp" : img(f); };
   // Al abrir un producto: foto de 800 px si la hay (solo se descarga entonces), si no la de 480 px.
   var GRANDES = {};
@@ -112,7 +115,7 @@
     return '<a class="tarjeta' + (p.agotado ? " agotado" : "") + (oferta ? " oferta" : "") + '" href="#' + p.id + '" data-buscar="' +
       esc(norm(p.nombre + " " + p.desc + " " + CATS[p.cat].nombre)) + '">' +
       '<div class="marco"><img class="foto" ' + fotoTarjeta(p.lista || p.foto) + ' alt="" loading="lazy" decoding="async" width="480" height="480">' + pild +
-      '</div><div class="info"><h3>' + esc(p.nombre) + "</h3>" + precioHTML(v, p.v.length > 1) +
+      '</div><div class="info">' + (p.etq ? '<span class="pildora promo">' + esc(p.etq) + "</span>" : "") + "<h3>" + esc(p.nombre) + "</h3>" + precioHTML(v, p.v.length > 1) +
       (etiqueta ? '<span class="pildora en-tarjeta">' + etiqueta + "</span>" : "") + "</div>" +
       "</a>";
   }
@@ -242,8 +245,8 @@
       e.preventDefault();
       var est = $('input[name="r-est"]:checked', form), nombre = $("#r-nombre").value.trim(), texto = $("#r-texto").value.trim();
       var tel = $("#r-tel").value.replace(/\D/g, "");
-      var falta = !est ? "Elija cuántas estrellas nos da." : nombre.length < 2 ? "Escriba su nombre." :
-        texto.length < 5 ? "Cuéntenos un poco más en su opinión." : tel && tel.length < 8 ? "El teléfono debe tener al menos 8 cifras." : "";
+      var falta = !est ? "Elige cuántas estrellas nos das." : nombre.length < 2 ? "Escribe tu nombre." :
+        texto.length < 5 ? "Cuéntanos un poco más en tu opinión." : tel && tel.length < 8 ? "El teléfono debe tener al menos 8 cifras." : "";
       error.textContent = falta;
       if (falta) return;
       enviar.disabled = true; enviar.textContent = "Enviando…";
@@ -251,10 +254,10 @@
         method: "POST", credentials: "omit", redirect: "follow", headers: { "Content-Type": "text/plain;charset=utf-8" },
         body: JSON.stringify({ accion: "resena", estrellas: +est.value, nombre: nombre, texto: texto, telefono: tel, web: $("#r-web").value })
       }).then(function (r) { return r.json(); }).then(function (j) {
-        if (!j.ok) throw new Error(j.error === "limite" ? "Hemos recibido muchas reseñas seguidas. Pruebe de nuevo más tarde." : "No se pudo enviar.");
+        if (!j.ok) throw new Error(j.error === "limite" ? "Hemos recibido muchas reseñas seguidas. Prueba de nuevo más tarde." : "No se pudo enviar.");
         form.remove(); $("#gracias-resena").classList.remove("oculto");
       }).catch(function (er) {
-        error.textContent = (er && /seguidas/.test(er.message) ? er.message : "No se pudo enviar. Compruebe la conexión y pruebe de nuevo.");
+        error.textContent = (er && /seguidas/.test(er.message) ? er.message : "No se pudo enviar. Comprueba la conexión y prueba de nuevo.");
         enviar.disabled = false; enviar.textContent = "Enviar reseña";
       });
     });
@@ -295,7 +298,7 @@
       chips.push('<a href="#' + c.id + '">' + esc(c.nombre) + "</a>");
       var extra = c.id === "posters-xl"
         ? '<a class="tarjeta encargo" href="#poster-pelicula-serie/1" data-buscar="' + esc(norm("encargo poster xl pelicula serie anime")) + '">' +
-          "<h3>¿No está su serie o película?</h3><p>Se lo hacemos por encargo en 30×45 cm.</p>" +
+          "<h3>¿No está tu serie o película?</h3><p>Te lo hacemos por encargo en 30×45 cm.</p>" +
           '<span class="boton pequeno">Pedir por encargo</span></a>'
         : c.id === "stickers" && G && P["stickers-5"]
         ? '<a class="tarjeta encargo galeria-tarjeta" href="#stickers-5/galeria" data-buscar="' + esc(norm("galeria stickers disenos elegir catalogo")) + '">' +
@@ -344,7 +347,7 @@
       "<li>" + esc(N.lugar) + " · Domicilio y recogida</li>" +
       "<li>Pago: la mitad por transferencia al aprobar la vista previa y la otra mitad al recibir.</li></ul>" +
       (N.grupo_whatsapp ? '<a class="boton" href="' + esc(N.grupo_whatsapp) + '">Únase a nuestro grupo de ofertas</a>' : "") +
-      '<p class="enlace-diseno"><a href="https://merakidesigns-cu.github.io/">Conozca Meraki Designs →</a></p>' +
+      '<p class="enlace-diseno"><a href="https://merakidesigns-cu.github.io/">Conoce Meraki Designs →</a></p>' +
       "<small>© " + new Date().getFullYear() + " Meraki Designs · ImpresionA, un servicio de Meraki Designs</small></div>";
 
     // chip activo según la sección visible
@@ -1037,7 +1040,7 @@
     // Si el cliente no ha elegido opción (entra por la galería), al volver se le pone la que encaja con lo elegido
     st.opcionTocada = !!linea || vi != null;
 
-    var opciones = p.v.length > 1 ? '<fieldset class="grupo"><legend>Elija una opción</legend><div class="opciones">' +
+    var opciones = p.v.length > 1 ? '<fieldset class="grupo"><legend>Elige una opción</legend><div class="opciones">' +
       p.v.map(function (v, i) {
         return '<label><input type="radio" name="vi" value="' + i + '"' + (i === st.vi ? " checked" : "") + "><span" + (v.antes ? ' class="con-oferta"' : "") + ">" + esc(v.n) +
           "<small>" + cup(v.cup) + (v.antes ? " <em>−" + pct(v) + " %</em>" : "") + "</small></span></label>";
@@ -1054,13 +1057,13 @@
       ? '<div class="ficha-vivo">' + avisoExpress + '<div id="vivo" class="pz-' + p.id + '" role="img" aria-label="Vista previa de tu diseño"></div>' +
         '<p>Vista previa: cambia mientras escribes</p>' + (pz.notaVista ? '<small class="nota-vista">' + esc(pz.notaVista) + "</small>" : "") + "</div>"
       : '<div class="foto-caja">' + avisoExpress + '<img class="ficha-foto" id="ficha-foto" src="' + grande(p.v[st.vi].foto || p.foto) + '" alt="' + esc(p.nombre) + '" width="480" height="480"></div>') +
-      '<div class="ficha"><div><h3>' + esc(p.nombre) + '</h3><div id="ficha-precio"></div></div>' +
+      '<div class="ficha"><div>' + (p.etq ? '<span class="pildora promo">' + esc(p.etq) + "</span>" : "") + '<h3>' + esc(p.nombre) + '</h3><div id="ficha-precio"></div></div>' +
       (p.desc ? '<p class="desc">' + esc(p.desc) + "</p>" : "") + opciones +
       '<div id="ficha-express"></div>' + campos + (pz ? extrasHTML(pz, valor) : "") +
       (galeria ? '<div class="eleccion-galeria"><div><b>¿Sin foto? Elige de nuestra galería</b><small>' + TOTAL_GALERIA +
         ' stickers hechos por nosotros</small></div><div id="elegidos"></div>' +
         '<button type="button" class="boton pequeno" id="ver-galeria">Ver la galería</button></div>' : "") +
-      (p.campos && p.campos.length ? '<p class="nota">¿Quiere otro con datos distintos? Añádalo de nuevo con los otros datos.</p>' : "") +
+      (p.campos && p.campos.length ? '<p class="nota">¿Quieres otro con datos distintos? Añádelo de nuevo con los otros datos.</p>' : "") +
       (pideFotos(p) ? '<p class="nota" id="nota-fotos">📸 Las fotos o imágenes se envían por WhatsApp después de hacer el pedido.</p>' : "") +
       '<button class="compartir" id="compartir">Compartir este producto</button>' +
       "</div></div>" +
@@ -1232,22 +1235,22 @@
       var url = location.href.split("#")[0] + "#" + p.id + (st.vi ? "/" + st.vi : "");
       if (navigator.share) navigator.share({ title: p.nombre, text: p.nombre + " · ImpresionA", url: url }).catch(function () {});
       else if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { aviso("Enlace copiado"); });
-      else prompt("Copie este enlace:", url);
+      else prompt("Copia este enlace:", url);
     });
     $("#anadir").addEventListener("click", function () {
       var datos = [], falta = null;
       (p.campos || []).forEach(function (f) {
         var inp = $('input[name="' + f.id + '"]'), v = inp.value.trim();
-        marcarError(inp, f.requerido && !v ? "Escriba " + f.etiqueta.toLowerCase().replace(/\s*\(opcional\)/i, "") + "." : null);
+        marcarError(inp, f.requerido && !v ? "Escribe " + f.etiqueta.toLowerCase().replace(/\s*\(opcional\)/i, "") + "." : null);
         if (f.requerido && !v && !falta) falta = inp;
         if (v) datos.push({ id: f.id, et: f.etiqueta.replace(/\s*\(opcional\)/i, ""), v: v });
       });
       // Si el campo que falta lo sustituye el personalizador (oculto), el aviso va al primer campo visible de este
       if (falta && falta.closest(".campo").classList.contains("oculto")) {
         var vis = $("#capa .ficha [data-pz]:not([type=color])");
-        if (vis) { vis.focus(); aviso("Complete: " + vis.closest(".campo").querySelector("span").textContent); return; }
+        if (vis) { vis.focus(); aviso("Completa: " + vis.closest(".campo").querySelector("span").textContent); return; }
       }
-      if (falta) { falta.focus(); aviso("Complete: " + falta.closest(".campo").querySelector("span").textContent); return; }
+      if (falta) { falta.focus(); aviso("Completa: " + falta.closest(".campo").querySelector("span").textContent); return; }
       if (galeria && st.elegidos.length) {
         if (st.elegidos.length > cabenEn(p, st.vi, st.q)) { $("#elegidos").scrollIntoView({ block: "center" }); aviso("Elegiste más stickers de los que lleva esta opción"); return; }
         datos.push({ id: "galeria", et: "De la galería", v: st.elegidos.join(", ") });
@@ -1347,7 +1350,7 @@
 
   /* ---------- pedido ---------- */
   function abrirPedido() {
-    abrirHoja('<div class="cuerpo"><div class="ficha" id="pedido"></div></div><div class="pie-hoja" id="pedido-pie"></div>', "Su pedido");
+    abrirHoja('<div class="cuerpo"><div class="ficha" id="pedido"></div></div><div class="pie-hoja" id="pedido-pie"></div>', "Tu pedido");
     pintarPedido();
   }
 
@@ -1355,7 +1358,7 @@
     var cont = $("#pedido"), pie = $("#pedido-pie");
     if (!cont) return;
     if (!S.lineas.length) {
-      cont.innerHTML = '<div class="vacio"><b>Su pedido está vacío</b>Añada productos desde el catálogo.</div>';
+      cont.innerHTML = '<div class="vacio"><b>Tu pedido está vacío</b>Añade productos desde el catálogo.</div>';
       pie.innerHTML = '<button class="boton ancho" data-cerrar-pedido>Ver el catálogo</button>';
       $("[data-cerrar-pedido]").addEventListener("click", cerrar);
       return;
@@ -1388,18 +1391,18 @@
       (sug ? '<div class="sugerencia"><span>💡 Si lo pide como combo <b>«' + esc(sug.combo.nombre) + "»</b> ahorra <b>" + cup(sug.ahorro) + "</b>.</span>" +
         '<button class="boton" id="usar-combo">Cambiar al combo</button></div>' : "") +
       '<fieldset class="grupo"><legend>Entrega</legend><div class="opciones">' + entregas + "</div></fieldset>" +
-      '<p class="nota">Los campos sin «(opcional)» son obligatorios. Con su teléfono le sumamos los sellos de su tarjeta de fidelidad ImpresionA.</p>' +
-      '<label class="campo"><span>Su nombre</span><input id="c-nombre" autocomplete="name" required value="' + esc(CLIENTE.nombre || "") + '" maxlength="60"></label>' +
-      '<label class="campo"><span>Su teléfono</span><input id="c-tel" type="tel" inputmode="tel" autocomplete="tel" required value="' + esc(CLIENTE.tel || "") + '" maxlength="20"></label>' +
+      '<p class="nota">Los campos sin «(opcional)» son obligatorios. Con tu teléfono te sumamos los sellos de tu tarjeta de fidelidad ImpresionA.</p>' +
+      '<label class="campo"><span>Tu nombre</span><input id="c-nombre" autocomplete="name" required value="' + esc(CLIENTE.nombre || "") + '" maxlength="60"></label>' +
+      '<label class="campo"><span>Tu teléfono</span><input id="c-tel" type="tel" inputmode="tel" autocomplete="tel" required value="' + esc(CLIENTE.tel || "") + '" maxlength="20"></label>' +
       (dom ? '<label class="campo"><span>Dirección de entrega</span><textarea id="c-dir" autocomplete="street-address" required maxlength="200" placeholder="Calle, número, entre calles, municipio">' + esc(CLIENTE.dir || "") + "</textarea></label>" : "") +
       '<label class="campo"><span>Nota (opcional)</span><textarea id="c-nota" maxlength="300">' + esc(S.nota || "") + "</textarea></label>" +
       '<div class="totales"><div><span>Productos (' + t.piezas + ")</span><span>" + cup(t.total) + "</span></div>" +
       "<div><span>" + (dom ? "Envío" : "Recogida") + "</span><span>" + (dom ? "a confirmar" : "sin coste") + "</span></div>" +
       '<div class="total"><span>Total</span><span>' + cup(t.total) + "</span></div></div>" +
       '<ul class="avisos"><li>Plazo: de 2 a 4 días.</li>' +
-      "<li>Antes de imprimir le enviamos una vista previa para su aprobación.</li>" +
+      "<li>Antes de imprimir te enviamos una vista previa para tu aprobación.</li>" +
       "<li>Pago: la mitad por transferencia al aprobar la vista previa y la otra mitad al recibir.</li>" +
-      (dom ? "<li>El envío se cobra aparte según la distancia; se lo confirmamos antes de salir.</li>" : "") + "</ul>";
+      (dom ? "<li>El envío se cobra aparte según la distancia; te lo confirmamos antes de salir.</li>" : "") + "</ul>";
 
     pie.innerHTML = '<button class="boton ancho" id="enviar">' + (S.enviado ? "Enviar de nuevo por WhatsApp" : "Enviar pedido por WhatsApp") + " · " + cup(t.total) + "</button>";
     if ($("#vaciar-carrito")) $("#vaciar-carrito").addEventListener("click", function () {
@@ -1469,17 +1472,17 @@
   function enviar() {
     recordar();
     var falta = null;
-    [["#c-nombre", "su nombre"], ["#c-tel", "su teléfono"], ["#c-dir", "la dirección de entrega"]].forEach(function (c) {
+    [["#c-nombre", "tu nombre"], ["#c-tel", "tu teléfono"], ["#c-dir", "la dirección de entrega"]].forEach(function (c) {
       var e = $(c[0]);
       if (!e) return;
       var vacio = !e.value.trim(), corto = c[0] === "#c-tel" && !vacio && e.value.replace(/\D/g, "").length < 8;
       var mal = vacio || corto;
-      marcarError(e, vacio ? "Escriba " + c[1] + "." : corto ? "El teléfono debe tener al menos 8 cifras." : null);
+      marcarError(e, vacio ? "Escribe " + c[1] + "." : corto ? "El teléfono debe tener al menos 8 cifras." : null);
       if (mal && !falta) falta = [e, c[1]];
     });
-    if (falta) { falta[0].focus(); aviso("Escriba " + falta[1]); return; }
+    if (falta) { falta[0].focus(); aviso("Escribe " + falta[1]); return; }
     var incompleta = S.lineas.filter(function (l) { return faltanDatos(l).length; })[0];
-    if (incompleta) { aviso("Complete los datos de «" + P[incompleta.id].nombre + "»"); return; }
+    if (incompleta) { aviso("Completa los datos de «" + P[incompleta.id].nombre + "»"); return; }
 
     var t = calcular();
     // Si el cliente reenvía el mismo carrito dentro de la hora, el pedido conserva su número (la tarjeta de

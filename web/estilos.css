@@ -271,6 +271,8 @@ html { -webkit-tap-highlight-color: transparent; }
   border-radius: 999px; padding: 2px 9px; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
 }
 .pildora.gris { background: var(--hueso); }
+/* Promociones con fecha (Combo de Navidad): etiqueta propia, encima del nombre y sin tapar la foto */
+.pildora.promo { position: static; display: inline-block; margin-bottom: 6px; background: var(--negro); color: var(--naranja); border-color: var(--negro); text-transform: uppercase; letter-spacing: .03em; }
 /* Productos en oferta: marco naranja y la etiqueta da un pequeño meneo cada pocos segundos.
    Solo se mueve la etiqueta (no la tarjeta entera) para no marear ni dificultar la lectura. */
 .tarjeta.oferta { box-shadow: 0 0 0 3px var(--naranja); }

@@ -94,6 +94,13 @@
       "banner": "g1a3gz16hl",
       "animacion": "emprendimientos",
       "texto": "Para llevar la imagen de tu negocio al siguiente nivel."
+    },
+    {
+      "id": "promos",
+      "nombre": "Promociones",
+      "oculta": true,
+      "banner": "arbolito-miluna",
+      "texto": "Promociones por tiempo limitado"
     }
   ],
   "productos": [
@@ -949,6 +956,36 @@
         "vale": "40 stickers hasta 5cm Express"
       },
       "fotoLista": "stickers-negocio-40-generica"
+    },
+    {
+      "id": "arbolito-miluna",
+      "categoria": "promos",
+      "nombre": "Arbolito con 6 polaroids (Miluna)",
+      "foto": "arbolito-miluna",
+      "hasta": "2026-12-30",
+      "etiqueta": "Promoción de Navidad",
+      "descripcion": "Un arbolito hecho a mano de unos 25 cm, en colaboración con Miluna. Incluye 6 polaroids: 3 colgadas en el árbol y 3 extra. Las fotos las mandas por WhatsApp después de hacer el pedido.",
+      "usd": 12,
+      "vale": "Arbolito Miluna c/6 pol"
+    },
+    {
+      "id": "colgantes-moon",
+      "categoria": "promos",
+      "nombre": "Colgantes con inicial (Handmade by Moon)",
+      "foto": "colgantes-moon",
+      "hasta": "2026-12-23",
+      "etiqueta": "Promoción de Navidad",
+      "descripcion": "Dos colgantes con la inicial de cada uno, para regalar en pareja, en colaboración con Handmade by Moon. Precio por los dos.",
+      "campos": [
+        {
+          "id": "iniciales",
+          "etiqueta": "Iniciales de los dos",
+          "requerido": true,
+          "ayuda": "Ej.: S y K"
+        }
+      ],
+      "usd": 2,
+      "vale": "Colgantes inicial"
     }
   ],
   "posters_xl": {
@@ -1109,5 +1146,92 @@
         "foto": "kpop-demon-hunters-gxr"
       }
     ]
-  }
+  },
+  "promociones": [
+    {
+      "id": "miluna",
+      "socio": "Miluna",
+      "instagram": "miluna.gifts",
+      "logo": "logo-miluna",
+      "titulo": "Un arbolito con tus fotos",
+      "texto": "",
+      "puntos": [
+        "Hecho a mano, de unos 25 cm",
+        "Incluye 6 polaroids: 3 colgadas en el árbol y 3 extra",
+        "¿Quieres más? Las pides aparte"
+      ],
+      "fotos": [
+        "arbol"
+      ],
+      "mensaje": "Holaa, quiero el arbolito con polaroids (colaboración con Miluna) 🎄",
+      "hasta": "2026-12-30",
+      "precios": [
+        {
+          "et": "Arbolito con 6 polaroids",
+          "usd": 12
+        }
+      ],
+      "producto": "arbolito-miluna"
+    },
+    {
+      "id": "moon",
+      "socio": "Handmade by Moon",
+      "instagram": "hand_madeby_moon",
+      "logo": "logo-moon",
+      "titulo": "Tu música, puesta",
+      "texto": "Elige tu álbum o tu canción: la pulsera sigue sus colores.",
+      "puntos": [
+        "Pulsera a juego con tu póster de álbum, de canción o de polaroids",
+        "Colgantes con inicial para regalar en pareja"
+      ],
+      "fotos": [
+        "pulsera-guitarra",
+        "pulsera-iniciales",
+        "colgantes"
+      ],
+      "mensaje": "Holaa, quiero la promoción de pulsera o colgantes (colaboración con Handmade by Moon) 🎶",
+      "hasta": "2026-12-23",
+      "precios": [
+        {
+          "et": "Pulsera, más el póster elegido",
+          "usd": [
+            1.5,
+            2.5
+          ]
+        },
+        {
+          "et": "Colgantes con inicial, los dos",
+          "usd": 2
+        }
+      ],
+      "elegir": true,
+      "producto": "colgantes-moon"
+    },
+    {
+      "id": "navidad",
+      "socio": "",
+      "instagram": "",
+      "logo": "",
+      "titulo": "Combo de Navidad",
+      "texto": "",
+      "puntos": [
+        "12 polaroids",
+        "4 stickers",
+        "Con tus fotos, listo para regalar"
+      ],
+      "fotos": [
+        "combo-navidad"
+      ],
+      "producto": "combo-navidad",
+      "mensaje": "",
+      "precios": [
+        {
+          "et": "12 polaroids + 4 stickers",
+          "cupFijo": 3430,
+          "antesFijo": 4900
+        }
+      ],
+      "hasta": "2026-12-24"
+    }
+  ]
 }

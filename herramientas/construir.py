@@ -115,7 +115,16 @@ def datos_publicos(c, tasa):
 
     n = c["negocio"]
     d = c["diseno_usd"]
+    hoy = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=5)).date().isoformat()
+    promociones = [p for p in c.get("promociones", []) if not p.get("hasta") or p["hasta"] >= hoy]
+    for pr in promociones:
+        pr["precios"] = [
+            ({"et": q["et"], "cup": [q["cupFijo"]]} | ({"antes": q["antesFijo"]} if q.get("antesFijo") else {}))
+            if q.get("cupFijo") else
+            {"et": q["et"], "cup": [a_cup(u, tasa) for u in (q["usd"] if isinstance(q["usd"], list) else [q["usd"]])]}
+            for q in pr.get("precios", [])]
     return {
+        "promociones": promociones,
         "negocio": {k: n[k] for k in ("nombre", "submarca", "lema", "lugar", "whatsapp", "instagram",
                                        "email", "grupo_whatsapp", "horario", "domicilio", "recogida", "cintillo")}
                    | {"tarjeta_api": n.get("tarjeta_api", ""),

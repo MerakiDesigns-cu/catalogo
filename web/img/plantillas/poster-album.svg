@@ -1,44 +1,27 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" data-provisional="1">
-  <!-- PROVISIONAL (Web, 17/12/2026): imitación del «Póster de álbum» a partir de la foto del catálogo, para probar
-       el personalizador. Cuando Diseño y motion pueda, la sustituye la plantilla fiel del .ai con los mismos id.
-       Editables: album, artista, duracion, salida, sello (texto con data-ancho-max) y canciones (un grupo vacío:
-       la web pone una línea por canción y reparte el espacio según cuántas hay). Los tres cuadros de color (#color1,
-       #color2, #color3) salen de la portada: los elige ImpresionA. -->
-  <rect x="2" y="2" width="796" height="996" rx="26" fill="#ffffff" stroke="#1a171b" stroke-width="3"/>
-  <!-- Portada: hueco con un vinilo de muestra; la portada original la pone ImpresionA -->
-  <rect id="portada" x="64" y="40" width="672" height="672" rx="24" fill="#111"/>
-  <g transform="translate(400 376)">
-    <circle r="250" fill="#f89127"/>
-    <g fill="none" stroke="#1a171b" stroke-width="5" stroke-linecap="round">
-      <path d="M -190 40 A 195 195 0 0 1 60 -186"/>
-      <path d="M 170 -60 A 180 180 0 0 1 -40 176"/>
-      <path d="M -120 120 A 170 170 0 0 1 -168 30"/>
-    </g>
-    <circle r="88" fill="#1a171b"/>
-    <circle r="72" fill="none" stroke="#f89127" stroke-width="4"/>
-    <circle r="40" fill="#f89127"/>
-    <circle r="9" fill="#1a171b"/>
-  </g>
-  <rect x="64" y="40" width="672" height="672" rx="24" fill="#000" fill-opacity=".35"/>
-  <text id="portada-texto" x="400" y="384" font-family="Arimo, Arial, sans-serif" font-size="26" font-weight="700" fill="#ffffff" text-anchor="middle">Portada original del álbum</text>
-  <!-- Nombre del álbum, subrayado -->
-  <g font-family="Arimo, Arial, sans-serif" font-weight="700" fill="#1a171b">
-    <text id="album" x="400" y="772" font-size="44" text-anchor="middle" data-ancho-max="600">ALBUM NAME</text>
-  </g>
-  <rect x="330" y="788" width="140" height="4" rx="2" fill="#1a171b"/>
-  <!-- Canciones: zona de x=64 a x=500, de y=826 a y=982 -->
-  <g id="canciones" font-family="Arimo, Arial, sans-serif" font-weight="700" fill="#1a171b" data-x="64" data-y0="826" data-y1="982" data-ancho="436"/>
-  <!-- Columna derecha -->
-  <rect id="color1" x="644" y="818" width="26" height="26" rx="5" fill="#1a171b"/>
-  <rect id="color2" x="677" y="818" width="26" height="26" rx="5" fill="#f89127"/>
-  <rect id="color3" x="710" y="818" width="26" height="26" rx="5" fill="#1a171b"/>
-  <g font-family="Arimo, Arial, sans-serif" font-weight="700" fill="#1a171b" text-anchor="end">
-    <text id="artista" x="736" y="872" font-size="32" data-ancho-max="230">ARTIST</text>
-    <text x="736" y="900" font-size="12">ALBUM LENGTH</text>
-    <text id="duracion" x="736" y="915" font-size="12" font-weight="400" data-ancho-max="200">00:00</text>
-    <text x="736" y="934" font-size="12">OUT ON</text>
-    <text id="salida" x="736" y="949" font-size="12" font-weight="400" data-ancho-max="200">XX XX, XXXX</text>
-    <text x="736" y="968" font-size="12">RELEASED BY</text>
-    <text id="sello" x="736" y="983" font-size="12" font-weight="400" data-ancho-max="200">X</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 720" data-tamano="20x25">
+  <!-- Póster de álbum 20×25 cm (Diseño y motion, 21/12/2026). Fiel a Plantillas\POSTER Album.ai.
+       Unidades: pt del .ai (576 × 720 = 8 × 10 in). Reglas y fuentes: README.md -->
+  <rect id="fondo" width="576" height="720" fill="#ffffff"/>
+  <!-- Portada: cuadrado de 417,6 con esquinas de 36 (la máscara del .ai) -->
+  <rect id="portada" x="79.2" y="22.48" width="417.6" height="417.6" rx="36" fill="#e0e0e0"/>
+  <text id="portada-texto" x="288" y="235.28" font-family="Jost, sans-serif" font-size="14" font-weight="600" fill="#2b2b2b" fill-opacity="0.6" text-anchor="middle">Portada original del álbum</text>
+  <!-- Álbum: centrado, con la raya fija de debajo -->
+  <text id="album" x="288" y="475.203" font-family="Montserrat, sans-serif" font-size="30.48" font-weight="700" fill="#2b2b2b" text-anchor="middle" data-ancho-max="440">ALBUM NAME</text>
+  <line x1="228.003" y1="485.036" x2="345.44" y2="485.036" stroke="#2b2b2b" stroke-width="2.54" stroke-linecap="round"/>
+  <!-- Canciones: número alineado a la derecha en data-x-num, nombre desde data-x; 12 pt, cada 14,4 -->
+  <g id="canciones" font-family="Jost, sans-serif" font-size="12" font-weight="700" fill="#2b2b2b" data-x="74.971" data-x-num="71.619" data-num-peso="600" data-y0="514.654" data-y1="701.854" data-paso="14.4" data-letra="12" data-ancho="280" data-max-col="14" data-numerar="1"/>
+  <!-- Paleta: tres cuadros de 25,2 con esquinas de 3,6 -->
+  <rect id="color1" x="421.934" y="503.175" width="25.2" height="25.2" rx="3.6" fill="#2b2b2b"/>
+  <rect id="color2" x="457.294" y="503.175" width="25.2" height="25.2" rx="3.6" fill="#2b2b2b"/>
+  <rect id="color3" x="492.654" y="503.175" width="25.2" height="25.2" rx="3.6" fill="#2b2b2b"/>
+  <!-- Artista: a la derecha; si no cabe en una línea, el .ai lo parte en dos (interlineado 29,297) -->
+  <text id="artista" x="521.589" y="560.328" font-family="Montserrat, sans-serif" font-size="24.414" font-weight="700" fill="#2b2b2b" text-anchor="end" data-ancho-max="157" data-lineas="2" data-interlineado="29.297">ARTIST NAME</text>
+  <g font-family="Jost, sans-serif" font-size="10.766" font-weight="700" fill="#2b2b2b" text-anchor="end">
+    <text x="521.642" y="610.607">ALBUM LENGTH</text>
+    <text id="duracion" x="521.642" y="623.526" data-ancho-max="150">00:00</text>
+    <text x="521.642" y="644.196">OUT ON</text>
+    <text id="salida" x="521.642" y="657.115" data-ancho-max="150">XXX XX, XXXX</text>
+    <text x="521.642" y="677.786">RELEASED BY</text>
+    <text id="sello" x="521.642" y="690.705" data-ancho-max="150">...</text>
   </g>
 </svg>

@@ -102,6 +102,65 @@
     for (var i = 0; i < p.v.length; i++) if (p.v[i].antes) return i;
     return 0;
   }
+  function promocion(x) {
+    var foto = function (f) { return '<img src="img/promos/' + esc(f) + '.webp" alt="" loading="lazy" decoding="async">'; };
+    return '<article class="promo-colab">' +
+      '<div class="promo-logos"><img src="logos/meraki-horizontal.svg" alt="Meraki Designs">' + (x.logo ? '<b aria-hidden="true">×</b><img src="img/promos/' + esc(x.logo) + '.webp" alt="' + esc(x.socio) + '">' : "") + "</div>" +
+      "<h3>" + esc(x.titulo) + "</h3>" + (x.texto ? "<p>" + esc(x.texto) + "</p>" : "") +
+      '<div class="promo-fotos n' + x.fotos.length + '">' + x.fotos.map(foto).join("") + "</div>" +
+      '<div class="promo-precios">' + (x.precios || []).map(function (q) {
+        return "<p><span>" + esc(q.et) + "</span><b>" + (q.antes ? "<s>" + cup(q.antes) + "</s> " : "") + (q.cup.length > 1 ? "de " + q.cup[0] + " a " + cup(q.cup[1]) : cup(q.cup[0])) + "</b></p>";
+      }).join("") + (x.hasta ? "<small>Hasta el " + x.hasta.slice(8) + "/" + x.hasta.slice(5, 7) + "</small>" : "") + "</div>" +
+      "<ul>" + x.puntos.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul>" +
+      '<a class="boton"' + (x.producto && !x.elegir ? ' href="#' + esc(x.producto) + '"' : '') + (x.producto && !x.elegir ? "" : ' target="_blank" rel="noopener"') + (x.elegir ? ' data-elegir="' + esc(x.id) + '" href="#promociones"' : ' href="https://api.whatsapp.com/send?phone=' + N.whatsapp + "&text=" + encodeURIComponent(x.mensaje) + '"') + '>Haz tu pedido aquí</a>' +
+      (x.instagram ? '<small>En colaboración con <a target="_blank" rel="noopener" href="https://instagram.com/' + esc(x.instagram) + '">@' + esc(x.instagram) + "</a></small>" : "") +
+      (x.hasta ? '<p class="promo-cuenta" data-fin="' + esc(x.hasta) + '"><span>Esta oferta termina en</span> <b></b></p>' : "") + "</article>";
+  }
+  // Cuenta atrás de cada promoción: hasta el final del último día (hora de La Habana, UTC-5)
+  var relojPromos = null;
+  function contadores() {
+    var els = $$(".promo-cuenta");
+    if (relojPromos) clearInterval(relojPromos);
+    if (!els.length) return;
+    var dos = function (n) { return (n < 10 ? "0" : "") + n; };
+    var tic = function () {
+      els.forEach(function (e) {
+        var fin = Date.parse(e.getAttribute("data-fin") + "T23:59:59-05:00"), s = Math.floor((fin - Date.now()) / 1000);
+        if (s <= 0) { e.closest(".promo-colab").classList.add("oculto"); return; }
+        var d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+        $("b", e).textContent = (d ? d + (d === 1 ? " día " : " días ") : "") + dos(h) + " h " + dos(m) + " min " + dos(s % 60) + " s";
+      });
+    };
+    tic();
+    relojPromos = setInterval(tic, 1000);
+  }
+  // «Haz tu pedido aquí» de las pulseras: se elige póster (álbum o canción) y tamaño, y el pedido sale por WhatsApp
+  function elegirPromo(x) {
+    var tipo = function (idp, titulo, nota) {
+      var p = P[idp];
+      if (!p) return "";
+      return '<section class="promo-tipo"><img src="' + mini(p.lista || p.foto) + '" alt="" width="84" height="84">' +
+        "<div><h3>" + titulo + "</h3><small>" + nota + '</small><div class="promo-tamanos">' + p.v.map(function (v, i) {
+          return '<button type="button" class="opcion-promo" data-op="' + idp + "/" + i + '"><span>' + esc(v.n.replace(/\s*\(XL\)/, " XL")) + "</span><b>" + cup(v.cup) + "</b></button>";
+        }).join("") + "</div></div></section>";
+    };
+    abrirHoja('<div class="cuerpo promo-elegir">' +
+      '<div class="promo-intro"><img src="img/promos/pulsera-guitarra.webp" alt=""><div><b>Tu pulsera, a juego</b><span>Elige el póster y le hacemos una pulsera con sus colores. Pulsera: de ' +
+      cup(x.precios[0].cup[0]) + " a " + cup(x.precios[0].cup[1]) + ", aparte del póster.</span></div></div>" +
+      '<p class="promo-paso"><i>1</i> ¿Qué póster quieres?</p>' +
+      tipo("poster-album", "Álbum", "Portada y canciones") + tipo("spotify", "Canción", "Estilo reproductor de Spotify") +
+      '<p class="promo-paso"><i>2</i> ¿Solo colgantes?</p>' +
+      '<button type="button" class="opcion-promo colgantes" data-op="colgantes"><img src="img/promos/colgantes.webp" alt=""><span>Colgantes con inicial<small>Para regalar a los dos</small></span><b>' + cup(x.precios[1].cup[0]) + "</b></button>" +
+      '<p class="promo-pie">Al tocar una opción se abre WhatsApp con tu pedido listo para enviar.</p></div>', "Haz tu pedido");
+    $$("#capa .opcion-promo").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var op = b.getAttribute("data-op").split("/"), txt;
+        if (op[0] === "colgantes") { quitarHoja(); abiertaPorNosotros = false; ir("#colgantes-moon"); return; }
+        else txt = "pulsera + póster " + (op[0] === "spotify" ? "de canción (Spotify)" : "de álbum") + " " + P[op[0]].v[+op[1]].n;
+        window.open("https://api.whatsapp.com/send?phone=" + N.whatsapp + "&text=" + encodeURIComponent("Holaa, quiero la promoción de " + txt + " (colaboración con Handmade by Moon) 🎶"), "_blank", "noopener");
+      });
+    });
+  }
   function tarjeta(p) {
     var v = masBarato(p), ofertas = p.v.filter(function (x) { return x.antes; });
     var maximo = Math.max.apply(null, ofertas.map(pct).concat(0));
@@ -291,7 +350,15 @@
     mesaDeOfertas();
 
     var chips = [], secciones = [];
+    // Promociones por tiempo limitado (catalogo.json › promociones): la primera sección, antes de los combos
+    var promos = (C.promociones || []).filter(function (x) { return !x.hasta || x.hasta >= hoyHabana; });
+    if (promos.length) {
+      chips.push('<a href="#promociones">Promociones</a>');
+      secciones.push('<section class="seccion" id="promociones"><header class="cab-promos"><h2>Promociones</h2><p>Disponibles por tiempo limitado</p></header>' +
+        '<div class="promos">' + promos.map(promocion).join("") + "</div></section>");
+    }
     C.categorias.forEach(function (c) {
+      if (c.oculta) return;
       var ps = C.productos.filter(function (p) { return p.cat === c.id; });
       if (!ps.length) return;
       ps.sort(function (a, b) { return (a.agotado ? 1 : 0) - (b.agotado ? 1 : 0); });
@@ -328,6 +395,14 @@
     $("#chips").innerHTML = chips.join("");
     $("#catalogo").innerHTML = secciones.join("");
     encabezadosAnimados();
+    contadores();
+    $$("[data-elegir]").forEach(function (a) {
+      a.addEventListener("click", function (e) {
+        e.preventDefault();
+        var x = (C.promociones || []).filter(function (q) { return q.id === a.getAttribute("data-elegir"); })[0];
+        if (x) elegirPromo(x);
+      });
+    });
     $$(".fila-envoltura").forEach(prepararFila);
     muestraGaleria();
 
@@ -365,7 +440,7 @@
           });
         });
       }, { rootMargin: "-130px 0px -60% 0px" });
-      $$(".seccion[id]").forEach(function (s) { if (CATS[s.id]) io.observe(s); });
+      $$(".seccion[id]").forEach(function (s) { if (CATS[s.id] || s.id === "promociones") io.observe(s); });
     }
   }
 
@@ -387,6 +462,7 @@
     $("#sin-resultados").classList.toggle("oculto", hay);
     $(".portada").classList.toggle("oculto", !!q);
     $("#resenas-seccion").classList.toggle("oculto", !!q);
+    if ($("#promociones")) $("#promociones").classList.toggle("oculto", !!q);
   }
 
   /* ---------- hojas ---------- */
@@ -741,10 +817,11 @@
         var t = val("nombre-album"), a = val("artista");
         return { album: t && a ? t + " - " + a : t || a };
       },
-      ejemploCanciones: ["MERAKI", "DESIGNS", "PRESENTA", "ALBUM", "POSTER", "TU", "MUSICA", "EN TUS", "MANOS"],
+      ejemploCanciones: ["AQUI", "VAN", "LAS", "CANCIONES", "DE", "TU", "ALBUM", "FAVORITO", "ESCRITAS", "COMO", "TU", "QUIERAS"],
       textos: function (val) {
         return { album: (val("nombre-album") || "Album name").toUpperCase(), artista: (val("artista") || "Artist").toUpperCase(),
-          duracion: val("duracion") || "00:00", salida: val("salida") || "XX XX, XXXX", sello: val("sello") || "X" };
+          duracion: (val("duracion") || "00:00").toUpperCase(), salida: (val("salida") || "XXX XX, XXXX").toUpperCase(),
+          sello: (val("sello") || "...").toUpperCase() };
       },
       vacios: function (val) {
         var v = {};
@@ -752,38 +829,104 @@
         if (!val("nombre-album")) v.album = 1;
         return v;
       },
-      // Una línea por canción (sin el número, si lo escribieron). Hasta 9, en una columna; con más, en dos.
-      // La letra se ajusta al espacio: como mucho 17 y como poco 9
+      // Las plantillas de Diseño (21/12) mandan: cada una trae en g#canciones su letra, su paso, cuántas filas caben
+      // (data-max-col), dónde acaba el número (data-x-num) y dónde empieza el nombre (data-x). Una sola columna: con más
+      // filas de las que caben se reducen el paso y la letra juntos. Con data-partir (XL), un nombre largo pasa a una
+      // segunda línea sin número. El XL no tiene sello: el campo se esconde.
       dibujar: function (svg, val) {
-        ["album", "artista"].forEach(function (id) {
-          var el = svg.getElementById(id);
-          if (el && !el.hasAttribute("data-min")) { el.setAttribute("data-min", "0.6"); el.setAttribute("data-cortar", "1"); }
-        });
+        var campoSello = document.querySelector('#capa .ficha [data-pz="sello"]');
+        if (campoSello) {
+          var sinSello = !svg.getElementById("sello");
+          campoSello.closest(".campo").classList.toggle("oculto", sinSello);
+          if (sinSello) campoSello.value = "";
+        }
+        // Portada genérica (la de la ficha): disco naranja sobre negro, con los colores de la ficha en la paleta
+        var por = svg.getElementById("portada"), pt = svg.getElementById("portada-texto");
+        if (por) {
+          var NSg = "http://www.w3.org/2000/svg", viejaG = svg.getElementById("portada-generica");
+          if (viejaG) viejaG.parentNode.removeChild(viejaG);
+          if (pt) pt.setAttribute("display", "none");
+          por.setAttribute("fill", "#111111");
+          var px = +por.getAttribute("x"), py = +por.getAttribute("y"), pw = +por.getAttribute("width");
+          var cx = px + pw / 2, cy = py + pw / 2, gg = document.createElementNS(NSg, "g");
+          gg.setAttribute("id", "portada-generica");
+          var circ = function (r, atr) {
+            var c = document.createElementNS(NSg, "circle");
+            c.setAttribute("cx", cx); c.setAttribute("cy", cy); c.setAttribute("r", (r * pw).toFixed(2));
+            Object.keys(atr).forEach(function (k) { c.setAttribute(k, atr[k]); });
+            gg.appendChild(c);
+          };
+          circ(.4, { fill: "#f89127" });
+          [[.355, 0.74, 20], [.27, 0.62, 140]].forEach(function (a) {
+            var len = 2 * Math.PI * a[0] * pw;
+            circ(a[0], { fill: "none", stroke: "#111111", "stroke-width": (pw * .011).toFixed(2), "stroke-linecap": "round",
+              "stroke-dasharray": (len * a[1]).toFixed(1) + " " + (len * (1 - a[1])).toFixed(1), transform: "rotate(" + a[2] + " " + cx + " " + cy + ")" });
+          });
+          circ(.175, { fill: "#1d1d1b" });
+          circ(.095, { fill: "#f89127" });
+          circ(.012, { fill: "#1d1d1b" });
+          (pt || por).parentNode.insertBefore(gg, pt ? pt.nextSibling : por.nextSibling);
+          ["#1a171b", "#f89127", "#1a171b", "#f89127"].forEach(function (col, i) {
+            var q = svg.getElementById("color" + (i + 1));
+            if (q) q.setAttribute("fill", col);
+          });
+        }
         var g = svg.getElementById("canciones");
         if (!g) return;
         var propias = (val("canciones") || "").split(/\n/).map(function (s) { return s.replace(/^\s*\d+[.)\-:]?\s*/, "").trim(); })
           .filter(Boolean).slice(0, 30);
         var lista = propias.length ? propias : PERSONALIZABLES["poster-album"].ejemploCanciones;
-        var x = +g.getAttribute("data-x"), y0 = +g.getAttribute("data-y0"), y1 = +g.getAttribute("data-y1"), ancho = +g.getAttribute("data-ancho");
-        // Cuántas caben en una columna lo dice la plantilla (data-max-col; el XL tiene más sitio)
-        var maxCol = +g.getAttribute("data-max-col") || 9;
-        var cols = lista.length > maxCol ? 2 : 1, porCol = Math.ceil(lista.length / cols);
-        var paso = Math.min(20, (y1 - y0) / Math.max(1, porCol - 1)), letra = Math.max(9, Math.min(17, paso * .86));
-        var anchoCol = cols === 2 ? ancho / 2 - 10 : ancho;
+        var num = function (k, d) { var n = parseFloat(g.getAttribute(k)); return isFinite(n) ? n : d; };
+        var x = num("data-x", 0), xNum = num("data-x-num", x), y0 = num("data-y0", 0), ancho = num("data-ancho", 300);
+        var letra0 = num("data-letra", 12), paso0 = num("data-paso", 14.4), maxFilas = num("data-max-col", 14);
+        var partir = g.hasAttribute("data-partir");
         var NS = "http://www.w3.org/2000/svg";
         while (g.firstChild) g.removeChild(g.firstChild);
-        lista.forEach(function (c, i) {
-          var t = document.createElementNS(NS, "text"), col = Math.floor(i / porCol);
-          t.setAttribute("x", x + col * (ancho / 2));
-          t.setAttribute("y", (y0 + (i % porCol) * paso).toFixed(1));
-          t.setAttribute("font-size", letra.toFixed(1));
-          // Las del cliente van numeradas; las de ejemplo, como en la foto de cada tamaño (el XL las numera)
-          t.textContent = (propias.length || g.hasAttribute("data-numerar") ? (i + 1) + ". " : "") + c.toUpperCase();
-          if (!propias.length) t.setAttribute("class", "pz-ejemplo");
+        var ejemplo = !propias.length;
+        var nuevo = function (txt, ax, y, letra, ancla, extra) {
+          var t = document.createElementNS(NS, "text");
+          t.setAttribute("x", ax.toFixed(2)); t.setAttribute("y", y.toFixed(2)); t.setAttribute("font-size", letra.toFixed(2));
+          if (ancla) t.setAttribute("text-anchor", ancla);
+          if (extra) Object.keys(extra).forEach(function (k) { t.setAttribute(k, extra[k]); });
+          if (ejemplo) t.setAttribute("class", "pz-ejemplo");
+          t.textContent = txt;
           g.appendChild(t);
-          // Una canción muy larga se corta con «…» para no pisar la otra columna ni el artista
-          var txt = t.textContent;
-          while (txt.length > 4 && t.getComputedTextLength() > anchoCol) { txt = txt.slice(0, -1); t.textContent = txt.replace(/\s+$/, "") + "…"; }
+          return t;
+        };
+        // Primero se mide con la letra original: qué nombres no caben y hay que partir
+        var medir = nuevo("", x, y0, letra0);
+        var filas = [];
+        lista.forEach(function (c, i) {
+          var nombre = c.toUpperCase(), partes = [nombre];
+          medir.textContent = nombre;
+          if (partir && medir.getComputedTextLength() > ancho && nombre.indexOf(" ") > 0) {
+            var pal = nombre.split(" "), mejor = null;
+            for (var k = 1; k < pal.length; k++) {
+              var a1 = pal.slice(0, k).join(" "), b1 = pal.slice(k).join(" ");
+              medir.textContent = a1; var wa = medir.getComputedTextLength();
+              medir.textContent = b1; var wb = medir.getComputedTextLength();
+              if (!mejor || Math.max(wa, wb) < mejor.w) mejor = { p: [a1, b1], w: Math.max(wa, wb) };
+            }
+            partes = mejor.p;
+          }
+          partes.forEach(function (txt, j) { filas.push({ txt: txt, n: j ? 0 : i + 1 }); });
+        });
+        g.removeChild(medir);
+        // Regla de Diseño: paso = el menor entre el original y lo que cabe; letra = paso / 1,2 (como mucho la original)
+        var y1 = num("data-y1", y0), paso = Math.min(paso0, filas.length > 1 ? (y1 - y0) / (filas.length - 1) : paso0), letra = Math.min(letra0, paso / 1.2);
+        var peso = g.getAttribute("data-num-peso"), fuente = g.getAttribute("data-num-fuente");
+        filas.forEach(function (fila, i) {
+          var y = y0 + i * paso;
+          if (fila.n) {
+            var ex = {};
+            if (peso) ex["font-weight"] = peso;
+            if (fuente) ex["font-family"] = fuente;
+            nuevo(fila.n + ".", xNum, y, letra, "end", ex);
+          }
+          var t = nuevo(fila.txt, x, y, letra);
+          // Si aun partido no cabe, se corta con «…» para no pisar el resto del póster
+          var txt = fila.txt;
+          while (txt.length > 4 && t.getComputedTextLength() > ancho) { txt = txt.slice(0, -1); t.textContent = txt.replace(/\s+$/, "") + "…"; }
         });
       },
       extras: [
@@ -791,14 +934,14 @@
           desde: function (valor) { return (valor("album").split(" - ")[0] || "").trim(); } },
         { id: "artista", et: "Artista", ayuda: "Ej.: Bad Bunny", visible: true, noEnviar: true, max: 60,
           desde: function (valor) { var p = valor("album").split(" - "); return p.length > 1 ? p.slice(1).join(" - ").trim() : ""; } },
-        { id: "canciones", et: "Canciones (una por línea)", tipo: "lineas", ayuda: "Si lo dejas vacío, ponemos las del álbum", max: 900 },
+        { id: "canciones", et: "Canciones (una por línea)", tipo: "lineas", ayuda: "Ej.: Moscow Mule, Tití Me Preguntó, Ojitos Lindos. Si lo dejas vacío, ponemos las del álbum", max: 900 },
         { id: "duracion", et: "Duración del álbum", ayuda: "Ej.: 1:21:00", max: 10 },
         { id: "salida", et: "Fecha de salida", ayuda: "Ej.: May 6, 2022", max: 30 },
         { id: "sello", et: "Sello (Released by)", ayuda: "Ej.: Rimas Entertainment", max: 40 }
       ],
       resumen: "Más opciones: canciones, duración, fecha y sello",
       notaMas: "Todo esto es opcional: lo que dejes vacío lo ponemos nosotros con los datos del álbum (en la vista previa sale en gris). " +
-        "La portada es la original del álbum y los tres colores salen de ella."
+        "La portada es la original del álbum y los colores salen de ella."
     },
     // Póster de canción estilo Spotify, con la plantilla fiel de Diseño del diseño actual, sin código (Daniel,
     // 17/12; «Plantilla plu.ai», 432 × 576 pt). El campo del catálogo «Canción y artista» se oculta y se rellena
@@ -987,12 +1130,35 @@
         while (t.length > 1 && el.getComputedTextLength() > max) { t = t.slice(0, -1); el.textContent = t.replace(/\s+$/, "") + "…"; }
       }
     };
+    // data-lineas="2" (póster de álbum): si no cabe en data-ancho-max, el .ai lo parte en dos líneas por un espacio
+    // (la segunda baja data-interlineado, misma x y misma alineación) y solo si aun así no cabe se reduce la letra
+    var enLineas = function (el, max) {
+      var txt = el.textContent, NS = "http://www.w3.org/2000/svg";
+      if (el.getComputedTextLength() <= max || txt.indexOf(" ") < 0) { reducir(el, el.getComputedTextLength(), max); return; }
+      var pal = txt.split(" "), mejor = null;
+      for (var k = 1; k < pal.length; k++) {
+        var a = pal.slice(0, k).join(" "), b = pal.slice(k).join(" ");
+        el.textContent = a; var wa = el.getComputedTextLength();
+        el.textContent = b; var wb = el.getComputedTextLength();
+        if (!mejor || Math.max(wa, wb) < mejor.w) mejor = { p: [a, b], w: Math.max(wa, wb) };
+      }
+      var x = el.getAttribute("x"), salto = el.getAttribute("data-interlineado") || "0";
+      el.textContent = "";
+      mejor.p.forEach(function (linea, i) {
+        var ts = document.createElementNS(NS, "tspan");
+        ts.setAttribute("x", x); ts.setAttribute("dy", i ? salto : "0");
+        ts.textContent = linea;
+        el.appendChild(ts);
+      });
+      if (mejor.w > max) el.style.fontSize = (parseFloat(getComputedStyle(el).fontSize) * Math.max(.5, max / mejor.w)).toFixed(2) + "px";
+    };
     // Primero los valores de las filas (el nombre se mide contra su valor)
     var ids = Object.keys(textos).sort(function (a, b) { return (/-valor$/.test(b) ? 1 : 0) - (/-valor$/.test(a) ? 1 : 0); });
     ids.forEach(function (id) {
       var el = poner(id);
       if (!el || !el.getComputedTextLength) return;
       var max = parseFloat(el.getAttribute("data-ancho-max") || el.getAttribute("data-ancho"));
+      if (max && el.hasAttribute("data-lineas")) { enLineas(el, max); return; }
       if (max) { reducir(el, el.getComputedTextLength(), max); return; }
       if (el.tagName.toLowerCase() === "tspan") {
         var padre = el.parentNode;

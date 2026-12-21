@@ -14,6 +14,11 @@
 /* Montserrat: la letra del .ai de la Noche estrellada (libre, OFL); se descarga solo al abrir esa ficha */
 @font-face { font-family: "Montserrat"; src: url("__BASE__fuentes/montserrat-400.woff") format("woff"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "Montserrat"; src: url("__BASE__fuentes/montserrat-500.woff") format("woff"); font-weight: 500; font-display: swap; }
+/* Póster de álbum (plantillas de Diseño, 21/12): Montserrat 700 y Jost 600/700, libres (OFL) */
+@font-face { font-family: "Montserrat"; src: url("__BASE__fuentes/montserrat-700.woff") format("woff"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Jost"; src: url("__BASE__fuentes/jost-600.woff") format("woff"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Jost"; src: url("__BASE__fuentes/jost-700.woff") format("woff"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Jost"; src: url("__BASE__fuentes/jost-800.woff") format("woff"); font-weight: 800; font-display: swap; }
 @font-face {
   font-family: "Quicksand";
   src: url("__BASE__fuentes/quicksand.woff2") format("woff2");
@@ -380,6 +385,26 @@ html { -webkit-tap-highlight-color: transparent; }
 .es-express .interruptor { border-color: var(--negro); background: var(--naranja); }
 .es-express .interruptor small { color: var(--negro); }
 .es-express .interruptor input { accent-color: var(--negro); }
+/* Promociones por tiempo limitado: colaboraciones con otros emprendimientos */
+.promos { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); }
+.promo-colab { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: var(--radio); background: var(--superficie); border: 2px solid var(--negro); text-align: center; }
+.promo-logos { display: flex; align-items: center; justify-content: center; gap: 14px; }
+.promo-logos img { height: 56px; width: auto; max-width: 42%; object-fit: contain; }
+.promo-logos b { color: var(--naranja); font: 900 24px/1 var(--titular); }
+.promo-colab h3 { margin: 0; font: 900 23px/1.15 var(--titular); text-transform: uppercase; }
+.promo-colab p, .promo-colab ul { margin: 0; }
+.promo-fotos { display: flex; align-items: center; justify-content: center; gap: 8px; height: 230px; }
+.promo-fotos img { min-width: 0; max-height: 100%; max-width: 100%; width: auto; object-fit: contain; }
+.promo-fotos.n3 img { max-width: 32%; }
+.promo-colab ul { padding-left: 20px; text-align: left; display: grid; gap: 4px; }
+.promo-colab li::marker { color: var(--naranja); }
+.promo-colab .boton { margin-top: auto; justify-content: center; }
+.promo-precios { display: grid; gap: 4px; text-align: left; }
+.promo-precios p { display: flex; justify-content: space-between; gap: 10px; margin: 0; }
+.promo-precios b { font: 900 18px/1.2 var(--titular); white-space: nowrap; }
+.promo-precios small { color: var(--naranja-texto, #b25d00); font-weight: 700; }
+.promo-colab small { color: var(--suave); }
+.promo-colab small a { color: inherit; font-weight: 700; }
 /* En los diseños con vista previa, el marco va alrededor de la vista previa (que se encoge hacia abajo) */
 .ficha-vivo { position: relative; transition: background-color .35s; }
 .ficha-vivo .aviso-express { inset: 14px 0 auto; height: 30px; }
@@ -655,3 +680,38 @@ html { -webkit-tap-highlight-color: transparent; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
 }
+.seccion > header.cab-promos { display: block; text-align: center; margin-bottom: 18px; }
+.cab-promos h2 { font-size: clamp(30px, 8.5vw, 46px); line-height: 1.05; text-transform: uppercase; text-align: center; }
+.promo-cuenta { display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 0; padding: 8px 10px; border-radius: 14px; background: var(--negro); color: var(--hueso); font-size: 13px; }
+.promo-cuenta b { font: 900 20px/1.2 var(--titular); color: #f89127; font-variant-numeric: tabular-nums; }
+.promo-elegir { display: grid; gap: 12px; padding: 4px 16px 22px; }
+.promo-intro { display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 18px; background: #f89127; color: var(--negro); }
+.promo-intro img { height: 84px; width: auto; flex: none; filter: drop-shadow(0 0 0 transparent); }
+.promo-intro b { display: block; font: 900 19px/1.15 var(--titular); text-transform: uppercase; margin-bottom: 4px; }
+.promo-intro span { font-size: 14px; line-height: 1.35; }
+.promo-paso { display: flex; align-items: center; gap: 10px; margin: 6px 0 0; font: 900 16px/1.2 var(--titular); text-transform: uppercase; }
+.promo-paso i { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--negro); color: #f89127; font-style: normal; font-size: 14px; }
+.promo-tipo { display: flex; gap: 12px; padding: 12px; border: 2px solid var(--negro); border-radius: 18px; background: #fff; }
+.promo-tipo > img { width: 84px; height: 84px; border-radius: 12px; object-fit: cover; flex: none; }
+.promo-tipo > div { flex: 1; min-width: 0; }
+.promo-tipo h3 { margin: 0; font: 900 20px/1.1 var(--titular); text-transform: uppercase; }
+.promo-tipo small { color: #5b5560; }
+.promo-tamanos { display: grid; gap: 6px; margin-top: 8px; }
+.opcion-promo { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 44px; padding: 8px 12px; border: 2px solid var(--negro); border-radius: 12px; background: var(--hueso); font: inherit; font-weight: 600; cursor: pointer; transition: transform .15s ease, background .15s ease; }
+.opcion-promo b { white-space: nowrap; font-weight: 900; }
+.opcion-promo:hover, .opcion-promo:focus-visible { background: #f89127; transform: translateY(-1px); }
+.opcion-promo:active { transform: scale(.98); }
+.opcion-promo.colgantes { min-height: 72px; padding: 8px 14px 8px 8px; background: #fff; border-radius: 18px; text-align: left; }
+.opcion-promo.colgantes img { width: 56px; height: 56px; border-radius: 10px; object-fit: cover; }
+.opcion-promo.colgantes span { flex: 1; font-weight: 900; text-transform: uppercase; line-height: 1.15; }
+.opcion-promo.colgantes small { display: block; font-weight: 500; text-transform: none; color: #5b5560; }
+.promo-pie { margin: 2px 0 0; text-align: center; font-size: 13px; color: #5b5560; }
+@keyframes promo-flota { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes promo-pulso { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
+.promo-fotos img { animation: promo-flota 3.2s ease-in-out infinite; }
+.promo-fotos img:nth-child(2) { animation-delay: .4s; } .promo-fotos img:nth-child(3) { animation-delay: .8s; }
+.promo-colab .boton { animation: promo-pulso 2.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .promo-fotos img, .promo-colab .boton { animation: none; } }
+.cab-promos p { margin: 6px 0 0; text-align: center; font-size: 15px; color: var(--suave, #5b5560); }
+.seccion > header.cab-promos p { margin: 6px auto 0; max-width: none; }
+.promo-precios s { font-weight: 500; color: #5b5560; margin-right: 4px; font-size: 14px; }

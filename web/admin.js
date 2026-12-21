@@ -766,7 +766,7 @@
   // Los pedidos del catálogo llegan como pendientes; aquí se revisan, se aprueban (compra + logros)
   // o se rechazan. Los sellos los calcula la fórmula de la hoja: 1 por cada 2 USD + lo que da cada logro − canjes.
   var T = { datos: null, cargando: false, error: "", vista: "pendientes", filtro: "", clave: leer("gestion.claveTarjetas") };
-  var LOGROS_AUTO = ["Primera compra", "Salvavidas", "Cupido", "Coleccionista"];
+  var LOGROS_AUTO = ["Primera compra", "Salvavidas", "Cupido", "Coleccionista", "Colaborativo"];
   var normal = function (s) { return slug(s).replace(/-/g, " "); };
 
   async function tj(accion, datos) {
@@ -865,6 +865,8 @@
     var L = [];
     if (!cli || !cli.compras) L.push("Primera compra");
     if (p.express) L.push("Salvavidas");
+    // Compra de un producto en colaboración con otro emprendimiento (también se puede marcar a mano)
+    if (p.lineas.some(function (l) { return /colabora|miluna|moon/i.test(l.vale); })) L.push("Colaborativo");
     var f = new Date(p.fecha + "T12:00:00");
     if (f.getMonth() === 1 && f.getDate() <= 14) L.push("Cupido");
     var prods = {};

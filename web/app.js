@@ -103,9 +103,11 @@
     return 0;
   }
   function promocion(x) {
-    var foto = function (f) { return '<img src="img/promos/' + esc(f) + '.webp" alt="" loading="lazy" decoding="async">'; };
+    // width y height (los mide construir.py) reservan el hueco de cada imagen: la página no salta al cargar
+    var medidas = function (f) { var m = (C.medidas || {})[f]; return m ? ' width="' + m[0] + '" height="' + m[1] + '"' : ""; };
+    var foto = function (f, i) { return '<img src="img/promos/' + esc(f) + '.webp" alt="' + (i ? "" : "Promoción: " + esc(x.titulo)) + '"' + medidas(f) + ' loading="lazy" decoding="async">'; };
     return '<article class="promo-colab">' +
-      '<div class="promo-logos"><img src="logos/meraki-horizontal.svg" alt="Meraki Designs">' + (x.logo ? '<b aria-hidden="true">×</b><img src="img/promos/' + esc(x.logo) + '.webp" alt="' + esc(x.socio) + '">' : "") + "</div>" +
+      '<div class="promo-logos"><img src="logos/meraki-horizontal.svg" alt="Meraki Designs" width="143" height="56">' + (x.logo ? '<b aria-hidden="true">×</b><img src="img/promos/' + esc(x.logo) + '.webp" alt="' + esc(x.socio) + '"' + medidas(x.logo) + ">" : "") + "</div>" +
       "<h3>" + esc(x.titulo) + "</h3>" + (x.texto ? "<p>" + esc(x.texto) + "</p>" : "") +
       '<div class="promo-fotos n' + x.fotos.length + '">' + x.fotos.map(foto).join("") + "</div>" +
       '<div class="promo-precios">' + (x.precios || []).map(function (q) {
@@ -173,7 +175,7 @@
     var oferta = !p.agotado && ofertas.length;
     return '<a class="tarjeta' + (p.agotado ? " agotado" : "") + (oferta ? " oferta" : "") + '" href="#' + p.id + '" data-buscar="' +
       esc(norm(p.nombre + " " + p.desc + " " + CATS[p.cat].nombre)) + '">' +
-      '<div class="marco"><img class="foto" ' + fotoTarjeta(p.lista || p.foto) + ' alt="" loading="lazy" decoding="async" width="480" height="480">' + pild +
+      '<div class="marco"><img class="foto" ' + fotoTarjeta(p.lista || p.foto) + ' alt="' + (p.cat === "posters-xl" ? "Póster XL de " : "Foto de ") + esc(p.nombre) + '" loading="lazy" decoding="async" width="480" height="480">' + pild +
       '</div><div class="info">' + (p.etq ? '<span class="pildora promo">' + esc(p.etq) + "</span>" : "") + "<h3>" + esc(p.nombre) + "</h3>" + precioHTML(v, p.v.length > 1) +
       (etiqueta ? '<span class="pildora en-tarjeta">' + etiqueta + "</span>" : "") + "</div>" +
       "</a>";

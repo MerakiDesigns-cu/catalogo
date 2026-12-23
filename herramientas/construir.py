@@ -326,6 +326,101 @@ def galeria_stickers():
     return {"col": g["columnas"], "hojas": [[h["n"], h["total"], huella(h["n"])] for h in g["hojas"]], "cats": cats}
 
 
+def esc(s):
+    return html.escape(str(s), quote=True).replace("&#x27;", "&#39;")
+
+
+def medidas_promos(promociones):
+    """Ancho y alto de las fotos y logos de las promociones, para que la página reserve su hueco."""
+    try:
+        from PIL import Image
+    except ImportError:
+        return {}
+    out = {}
+    for f in {f for p in promociones for f in [*p.get("fotos", []), p.get("logo")] if f}:
+        ruta = WEB / "img" / "promos" / f"{f}.webp"
+        if ruta.exists():
+            with Image.open(ruta) as im:
+                out[f] = list(im.size)
+    return dict(sorted(out.items()))
+
+
+def contenido_inicial(datos):
+    """Lo que la página trae ya escrito, antes de que app.js la pinte: así los buscadores leen el catálogo
+    sin ejecutar JavaScript y la página no salta al cargar. app.js (pintarInicio) lo sustituye entero por la
+    versión completa, así que las clases deben ser las mismas. Las promociones con fecha no van aquí."""
+    n, r = datos["negocio"], datos["resenas"]
+    chips, secciones = [], []
+    for c in datos["categorias"]:
+        ps = [p for p in datos["productos"] if p["cat"] == c["id"]]
+        if c.get("oculta") or not ps:
+            continue
+        chips.append(f'<a href="#{esc(c["id"])}">{esc(c["nombre"])}</a>')
+        tarjetas = []
+        for p in ps:
+            v = min(p["v"], key=lambda x: x["cup"])
+            foto = ("img/mini/" if datos["miniaturas"] else "img/") + (p.get("lista") or p["foto"]) + ".webp"
+            alt = ("Póster XL de " if p["cat"] == "posters-xl" else "Foto de ") + p["nombre"]
+            tarjetas.append(
+                f'<a class="tarjeta" href="#{esc(p["id"])}"><div class="marco"><img class="foto" src="{esc(foto)}" '
+                f'alt="{esc(alt)}" loading="lazy" decoding="async" width="480" height="480"></div>'
+                f'<div class="info"><h3>{esc(p["nombre"])}</h3><div class="precio">'
+                f'{"<small>desde</small>" if len(p["v"]) > 1 else ""}<b>{v["cup"]} CUP</b></div></div></a>')
+        secciones.append(f'<section class="seccion" id="{esc(c["id"])}"><header><div><h2>{esc(c["nombre"])}</h2>'
+                         f'<p>{esc(c["texto"])}</p></div></header>'
+                         f'<div class="rejilla{" fila" if c.get("fila") else ""}">{"".join(tarjetas)}</div></section>')
+    cerrado = n["horario"].get("modo") == "cerrado"
+    nota = f'{r["nota"]:.1f}'.replace(".", ",")
+    puntos = [f'<li><span class="estado{" cerrado" if cerrado else ""}">{"Cerrado" if cerrado else "Abierto"} ahora</span></li>',
+              f'<li class="estrellas"><span class="est">★</span> {nota} · {r["total"]} reseñas</li>']
+    if n["domicilio"]:
+        puntos.append("<li>Domicilio en La Habana</li>")
+    if n["recogida"]:
+        puntos.append(f'<li>Recogida en {esc(n["lugar"].split(",")[0])}</li>')
+    puntos.append("<li>Posibilidad de oferta Express, lista el mismo día</li>")
+    ev, evento = datos["evento"], ""
+    if ev:
+        cab = [esc(t) for t in (ev.get("titulo"), ev.get("fecha")) if t and t.strip()]
+        evento = (f'<b class="n">{cab[0]}</b>' + (f" · {cab[1]}" if cab[1:] else "")) if cab else ""
+        if ev.get("texto", "").strip():
+            evento += ("<br>" if evento else "") + esc(ev["texto"])
+        evento = f'<p class="aviso-evento">{evento}</p>'
+    cinta = "".join(f"<span>{esc(m)}</span>" for m in n["cintillo"] or [])
+    return {"CINTA": f"<div>{cinta}</div>" if cinta else "", "LEMA": esc(n["lema"]), "DATOS-PORTADA": "".join(puntos),
+            "EVENTO": evento, "CHIPS": "".join(chips), "CATALOGO": "".join(secciones),
+            "DATOS-NEGOCIO": datos_negocio(datos)}
+
+
+def datos_negocio(datos):
+    """Datos estructurados (schema.org) del negocio y sus productos para los buscadores. Sin la dirección
+    exacta (solo va en el vale) ni la nota de las reseñas (Google no admite las que publica el propio negocio)."""
+    n, url = datos["negocio"], datos["url"]
+    catalogo = []
+    for c in datos["categorias"]:
+        ofertas = []
+        for p in datos["productos"]:
+            if p["cat"] != c["id"] or c.get("oculta") or c["id"] == "posters-xl":
+                continue
+            minimo = min(v["cup"] for v in p["v"])
+            precio = ({"price": minimo, "priceCurrency": "CUP"} if len(p["v"]) == 1 else
+                      {"priceSpecification": {"@type": "PriceSpecification", "minPrice": minimo, "priceCurrency": "CUP"}})
+            ofertas.append({"@type": "Offer", **precio,
+                            "availability": "https://schema.org/" + ("OutOfStock" if p.get("agotado") else "InStock"),
+                            "itemOffered": {"@type": "Product", "name": p["nombre"], "description": p["desc"],
+                                            "image": f'{url}img/{p["foto"]}.webp'}})
+        if ofertas:
+            catalogo.append({"@type": "OfferCatalog", "name": c["nombre"], "itemListElement": ofertas})
+    localidad, _, region = n["lugar"].partition(", ")
+    j = {"@context": "https://schema.org", "@type": "Store", "@id": url + "#negocio", "name": n["submarca"], "url": url,
+         "description": n["lema"], "image": url + "portada.jpg", "telephone": "+" + n["whatsapp"], "email": n["email"],
+         "address": {"@type": "PostalAddress", "addressLocality": localidad, "addressRegion": region, "addressCountry": "CU"},
+         "areaServed": "La Habana", "sameAs": ["https://www.instagram.com/" + n["instagram"]],
+         "parentOrganization": {"@type": "Organization", "name": n["nombre"], "url": "https://merakidesigns-cu.github.io/"},
+         "hasOfferCatalog": {"@type": "OfferCatalog", "name": "Catálogo de " + n["submarca"], "itemListElement": catalogo}}
+    texto = json.dumps(j, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
+    return f'<script type="application/ld+json">{texto}</script>'
+
+
 def incrustar(plantilla, css, js, datos):
     datos_js = "window.CAT=" + json.dumps(datos, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/") + ";"
     return (plantilla.replace("/*ESTILOS*/", css)
@@ -419,6 +514,8 @@ def main():
     datos["miniaturas"] = miniaturas(posters={t["foto"] for t in c["posters_xl"]["titulos"]})
     datos["grandes"] = grandes()
     datos["galeria"] = galeria_stickers()
+    datos["medidas"] = medidas_promos(datos["promociones"])
+    inicial = contenido_inicial({**datos, "url": c["negocio"].get("url", "")})
 
     base = c["negocio"].get("ruta_web", "/catalogo/")
     css = compactar_css((WEB / "estilos.css").read_text(encoding="utf-8")).replace("__BASE__", base)
@@ -433,7 +530,11 @@ def main():
     }
     huella = hashlib.sha1()
     for salida, (plantilla, js, d) in paginas.items():
-        texto = incrustar((WEB / plantilla).read_text(encoding="utf-8"), css,
+        base_html = (WEB / plantilla).read_text(encoding="utf-8")
+        if salida == "index.html":
+            for hueco, contenido in inicial.items():
+                base_html = base_html.replace(f"<!--{hueco}-->", contenido)
+        texto = incrustar(base_html, css,
                           (WEB / js).read_text(encoding="utf-8"), d).replace("__BASE__", base)
         texto = con_csp(texto.replace("__URL__", c["negocio"].get("url", "")), salida)
         (SALIDA / salida).parent.mkdir(parents=True, exist_ok=True)

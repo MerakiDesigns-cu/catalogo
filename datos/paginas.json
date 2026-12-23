@@ -1,0 +1,83 @@
+{
+ "_ayuda": "Páginas propias de cada familia de productos, para que Google las encuentre. Los productos, fotos y precios salen solos de catalogo.json; aquí solo van los textos. «url» no debe cambiarse una vez publicada.",
+ "paginas": [
+  {
+   "url": "polaroids", "categoria": "fotografia", "nombre": "Polaroids y fotos",
+   "titulo": "Imprimir polaroids y fotos en La Habana | ImpresionA",
+   "descripcion": "Imprime tus polaroids, fotos de 10×15 cm, carretes e imanes en papel fotográfico. Domicilio en La Habana y recogida en Playa. Mira precios y pide por WhatsApp.",
+   "h1": ["Polaroids y fotos", "impresas en La Habana"],
+   "intro": "Pasa las fotos del móvil al papel: polaroids con su marco blanco, fotos clásicas, carretes estilo fotomatón e imanes para la nevera.",
+   "foto": "10-polaroids-uta",
+   "preguntas": [
+    ["¿De qué tamaño son las polaroids?", "Miden 5×8 cm. Si buscas una foto más grande, la foto estándar es de 10×15 cm."],
+    ["¿Cómo envío mis fotos?", "Haces el pedido en la web y después nos mandas las fotos por WhatsApp."],
+    ["¿Qué diferencia hay entre un carrete y una polaroid?", "La polaroid es una sola foto con marco blanco. El carrete lleva 3 o 4 fotos de 5×5 cm en una misma tira, como las de un fotomatón."]
+   ]
+  },
+  {
+   "url": "posters-personalizados", "categoria": "personalizados", "nombre": "Pósters personalizados",
+   "titulo": "Pósters personalizados en La Habana | ImpresionA",
+   "descripcion": "Pósters con tu foto, un álbum, una canción estilo Spotify, tu película o el cielo de tu fecha. Hasta 30×45 cm, en papel fotográfico. Pide por WhatsApp.",
+   "h1": ["Pósters personalizados", "en La Habana"],
+   "intro": "Un póster con lo que quieras: tu foto, el álbum que no paras de escuchar, tu serie favorita o el cielo de una noche especial. En papel fotográfico y hasta 30×45 cm.",
+   "foto": "album-poster-xl",
+   "preguntas": [
+    ["¿Qué tamaños hay?", "Según el diseño, 15×20 cm, 20×25 cm y 30×45 cm (XL). En cada póster de esta página ves los suyos con su precio."],
+    ["¿Necesito tener el diseño hecho?", "No. Para los de álbum, canción, película o serie basta con que nos digas el nombre. Para el de noche estrellada, la fecha y el lugar."],
+    ["¿Qué muestra el póster de noche estrellada?", "El mapa del cielo tal como estaba en la fecha y el lugar que elijas, con una dedicatoria si quieres."]
+   ]
+  },
+  {
+   "url": "posters-de-peliculas-series-y-anime", "categoria": "posters-xl", "nombre": "Pósters de películas, series y anime",
+   "titulo": "Pósters de películas, series y anime en La Habana",
+   "descripcion": "Pósters de 30×45 cm ya impresos: anime, series, películas, música y deportes. Domicilio en La Habana y recogida en Playa. Elige el tuyo y pide por WhatsApp.",
+   "h1": ["Pósters de películas,", "series y anime"],
+   "intro": "Pósters de 30×45 cm ya impresos y listos para llevar. Elige el tuyo; y si no está, te lo hacemos por encargo.",
+   "foto": "film-poster-xl",
+   "preguntas": [
+    ["¿De qué tamaño son?", "Todos los pósters de esta página miden 30×45 cm (XL)."],
+    ["¿Hay que esperar a que se impriman?", "No, estos ya están impresos."],
+    ["¿Y si no está mi serie o película?", "Te la hacemos por encargo: dinos el nombre y te preparamos el póster.", "poster-pelicula-serie"]
+   ]
+  },
+  {
+   "url": "stickers", "categoria": "stickers", "nombre": "Stickers personalizados",
+   "titulo": "Stickers personalizados en La Habana | ImpresionA",
+   "descripcion": "Stickers de 5, 7 y 10 cm con tus fotos, logos o ilustraciones, en papel fotográfico autoadhesivo. Mira precios, elige tamaño y pide por WhatsApp.",
+   "h1": ["Stickers personalizados", "en La Habana"],
+   "intro": "Convierte tus fotos, logos o ilustraciones en stickers de 5, 7 o 10 cm. Si no tienes imagen, elige una de nuestra galería.",
+   "foto": "20-stickers-de-5cm-27v",
+   "preguntas": [
+    ["¿En qué material se imprimen?", "En papel fotográfico autoadhesivo."],
+    ["¿Qué imágenes puedo usar?", "Las que quieras: fotos, logos o ilustraciones. Nos las mandas por WhatsApp después de hacer el pedido."],
+    ["No tengo ninguna imagen, ¿qué hago?", "Puedes elegir entre los stickers de nuestra galería, hechos por nosotros.", "stickers-5/galeria"]
+   ]
+  },
+  {
+   "url": "combos-para-regalar", "categoria": "combos", "nombre": "Combos para regalar",
+   "titulo": "Regalos personalizados en La Habana: combos | ImpresionA",
+   "descripcion": "Combos para regalar con polaroids, pósters y stickers personalizados, más baratos que por separado. Domicilio en La Habana. Pide por WhatsApp.",
+   "h1": ["Regalos personalizados", "en La Habana"],
+   "intro": "Combos de polaroids, pósters y stickers con tus fotos, tu música o una fecha especial. Juntos salen más baratos que por separado.",
+   "foto": "poster-personalizado-20x25cm-70e",
+   "preguntas": [
+    ["¿Qué combo sirve para un aniversario?", "El de noche estrellada con 6 polaroids: lleva el mapa del cielo de la fecha que elijas y tus fotos."],
+    ["¿Y para alguien que ama la música?", "El póster de álbum con 2 canciones, o las 12 polaroids con una canción estilo Spotify."],
+    ["¿Es más barato que comprarlo suelto?", "Sí. En cada combo ves tachado lo que costaría por separado."]
+   ]
+  },
+  {
+   "url": "tarjetas-de-presentacion", "categoria": "emprendimientos", "nombre": "Tarjetas y stickers para negocios",
+   "titulo": "Tarjetas de presentación en La Habana | ImpresionA",
+   "descripcion": "Tarjetas de presentación en cartulina bristol o de hilo, exhibidores, solapines y stickers para tu negocio. Con diseño si lo necesitas. Pide por WhatsApp.",
+   "h1": ["Tarjetas de presentación", "en La Habana"],
+   "intro": "Lo que tu negocio necesita en papel: tarjetas en bristol o cartulina de hilo, exhibidores de acrílico, solapines y stickers con tu logo.",
+   "foto": "",
+   "preguntas": [
+    ["No tengo diseño, ¿me lo hacen?", "Sí. Al hacer el pedido nos dices si ya tienes el diseño o si lo hacemos desde cero."],
+    ["¿Qué diferencia hay entre bristol y cartulina de hilo?", "La cartulina de hilo tiene textura. Si dudas entre las dos, pregúntanos por WhatsApp."],
+    ["¿Cuántas tarjetas puedo pedir?", "En la web hay paquetes de 10 y de 50."]
+   ]
+  }
+ ]
+}

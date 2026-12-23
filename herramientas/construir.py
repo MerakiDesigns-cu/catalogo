@@ -455,6 +455,85 @@ def datos_negocio(datos):
     return f'<script type="application/ld+json">{texto}</script>'
 
 
+def leer_paginas():
+    return json.loads((DATOS / "paginas.json").read_text(encoding="utf-8"))["paginas"]
+
+
+def enlaces_paginas(paginas, raiz, titulo):
+    return (f'<section class="seccion" id="mas-paginas"><header><div><h2>{titulo}</h2></div></header><ul class="enlaces-paginas">'
+            + "".join(f'<li><a href="{raiz}{p["url"]}/">{esc(p["nombre"])}</a></li>' for p in paginas) + "</ul></section>")
+
+
+def pagina_producto(pag, paginas, datos, plantilla, url):
+    """HTML de una familia de productos (datos/paginas.json). No lleva JavaScript: cada opción enlaza a su ficha
+    del catálogo, donde se hace el pedido. Los productos con fecha («hasta») no salen, porque esta página
+    solo se rehace al publicar o cada lunes. None si la familia no tiene productos."""
+    ps = [p for p in datos["productos"] if p["cat"] == pag["categoria"] and not p.get("hasta") and not p.get("agotado")]
+    if not ps:
+        return None
+    n = datos["negocio"]
+    carpeta = "../img/mini/" if datos["miniaturas"] else "../img/"
+    if pag["categoria"] == "posters-xl":   # muchos y con un solo precio: rejilla de tarjetas, como en el catálogo
+        productos = '<div class="rejilla posters-pagina">' + "".join(
+            f'<a class="tarjeta" href="../#{esc(p["id"])}"><div class="marco"><img class="foto" src="{carpeta}{esc(p["foto"])}.webp" '
+            f'alt="Póster XL de {esc(p["nombre"])}" loading="lazy" decoding="async" width="213" height="320"></div><div class="info">'
+            f'<h3>{esc(p["nombre"])}</h3><div class="precio"><b>{p["v"][0]["cup"]} CUP</b>'
+            + (f'<s>{p["v"][0]["antes"]} CUP</s>' if p["v"][0].get("antes") else "") + "</div></div></a>" for p in ps) + "</div>"
+    else:
+        fichas = []
+        for p in ps:
+            opciones = "".join(
+                f'<li><a href="../#{esc(p["id"])}/{i}"><span>{esc(v["n"] or "Pedir")}</span><b>'
+                + (f'<s>{v["antes"]}</s>' if v.get("antes") else "") + f'{v["cup"]} CUP</b></a></li>' for i, v in enumerate(p["v"]))
+            fichas.append(f'<article class="ficha-pagina"><img src="{carpeta}{esc(p.get("lista") or p["foto"])}.webp" alt="Foto de {esc(p["nombre"])}" '
+                          f'loading="lazy" decoding="async" width="320" height="320"><div><h3>{esc(p["nombre"])}</h3><p>{esc(p["desc"])}</p></div>'
+                          f'<ul class="precios-pagina">{opciones}</ul></article>')
+        productos = f'<div class="fichas">{"".join(fichas)}</div>'
+
+    lugar = n["lugar"].split(",")[0]
+    express = any(v.get("ex") for p in ps for v in p["v"])
+    puntos = [f'Desde {min(v["cup"] for p in ps for v in p["v"])} CUP'] + (["Domicilio en La Habana"] if n["domicilio"] else []) \
+        + ([f"Recogida en {lugar}"] if n["recogida"] else []) + (["Opción Express el mismo día"] if all(p["v"][0].get("ex") for p in ps) else ["Express en algunos productos"] if express else [])
+    entrega = " ".join((["A domicilio en La Habana (el envío se cobra aparte)."] if n["domicilio"] else [])
+                       + ([f"Recogida en {lugar}, sin coste."] if n["recogida"] else []))
+    listo = pag["categoria"] == "posters-xl"
+    pasos = [("Elige y añade al pedido", "Toca el producto que quieras y añádelo en el catálogo."),
+             ("Envía el pedido por WhatsApp", "El mensaje sale ya escrito desde la web."),
+             ("Recíbelo", entrega)] if listo else \
+            [("Elige y añade al pedido", "Toca la opción que quieras y complétala en el catálogo."),
+             ("Envía el pedido por WhatsApp", "El mensaje sale ya escrito. Después nos mandas tus fotos o imágenes, si hacen falta."),
+             ("Aprueba la vista previa", "Te la enviamos antes de imprimir. Al aprobarla pagas la mitad por transferencia."),
+             ("Recíbelo y paga el resto", entrega)]
+    foto = ""
+    ruta = WEB / "img" / "portada" / f'{pag["foto"]}.webp'
+    if pag.get("foto") and ruta.exists():
+        try:
+            from PIL import Image
+            with Image.open(ruta) as im:
+                foto = f'<img class="pagina-foto" src="../img/portada/{pag["foto"]}.webp" alt="{esc(pag["nombre"])}" width="{im.size[0]}" height="{im.size[1]}" fetchpriority="high">'
+        except ImportError:
+            pass
+    esquema = {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+        {"@type": "ListItem", "position": 1, "name": "Catálogo", "item": url},
+        {"@type": "ListItem", "position": 2, "name": pag["nombre"], "item": f'{url}{pag["url"]}/'}]}
+    wa = n["whatsapp"]
+    huecos = {
+        "titulo": esc(pag["titulo"]), "descripcion": esc(pag["descripcion"]), "url": pag["url"],
+        "h1": f'{esc(pag["h1"][0])} <span class="n">{esc(pag["h1"][1])}</span>', "intro": esc(pag["intro"]), "foto": foto,
+        "datos": "".join(f"<li>{esc(t)}</li>" for t in puntos), "productos": productos,
+        "pasos": "".join(f"<li><b>{esc(a)}</b><span>{esc(b)}</span></li>" for a, b in pasos),
+        "preguntas": "".join(f"<details><summary>{esc(q[0])}</summary><p>{esc(q[1])}"
+                             + (f' <a href="../#{esc(q[2])}">Ver en el catálogo</a>' if len(q) > 2 else "") + "</p></details>" for q in pag["preguntas"]),
+        "otras": enlaces_paginas([p for p in paginas if p is not pag], "../", 'También <span class="n">imprimimos</span>'),
+        "pie": f'<div class="envoltura"><h2><img src="../logos/meraki-horizontal-hueso.svg" alt="Meraki Designs" width="163" height="64" loading="lazy"></h2><ul>'
+               f'<li>WhatsApp: <a href="https://api.whatsapp.com/send?phone={wa}">+{re.sub("^53", "53 ", wa)}</a></li>'
+               f'<li>Instagram: <a href="https://instagram.com/{esc(n["instagram"])}">@{esc(n["instagram"])}</a></li>'
+               f'<li>{esc(n["lugar"])}</li></ul><p><a href="../">Ver todo el catálogo</a></p></div>',
+        "esquema": '<script type="application/ld+json">' + json.dumps(esquema, ensure_ascii=False).replace("<", "\\u003c") + "</script>",
+    }
+    return re.sub(r"\{\{(\w+)\}\}", lambda m: huecos[m.group(1)], plantilla)
+
+
 def incrustar(plantilla, css, js, datos):
     datos_js = "window.CAT=" + json.dumps(datos, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/") + ";"
     return (plantilla.replace("/*ESTILOS*/", css)
@@ -476,8 +555,8 @@ CONEXIONES = {
 def con_csp(texto, salida):
     huellas = " ".join("'sha256-" + base64.b64encode(hashlib.sha256(s.encode("utf-8")).digest()).decode() + "'"
                        for s in re.findall(r"<script>(.*?)</script>", texto, flags=re.S))
-    politica = ("default-src 'self'; script-src " + huellas + "; style-src 'self' 'unsafe-inline'; "
-                "img-src 'self' data: blob:; font-src 'self'; connect-src " + CONEXIONES[salida] + "; "
+    politica = ("default-src 'self'; script-src " + (huellas or "'none'") + "; style-src 'self' 'unsafe-inline'; "
+                "img-src 'self' data: blob:; font-src 'self'; connect-src " + CONEXIONES.get(salida, "'self'") + "; "
                 "manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'")
     meta = ('<meta http-equiv="Content-Security-Policy" content="' + politica + '">\n'
             '<meta name="referrer" content="strict-origin-when-cross-origin">\n')
@@ -549,7 +628,10 @@ def main():
     datos["grandes"] = grandes()
     datos["galeria"] = galeria_stickers()
     datos["medidas"] = medidas_promos(datos["promociones"])
+    paginas_seo = leer_paginas()
     inicial = contenido_inicial({**datos, "url": c["negocio"].get("url", "")})
+    inicial["PAGINAS"] = enlaces_paginas([p for p in paginas_seo if any(q["cat"] == p["categoria"] for q in datos["productos"])],
+                                         "", 'Qué <span class="n">imprimimos</span>')
 
     base = c["negocio"].get("ruta_web", "/catalogo/")
     css = compactar_css((WEB / "estilos.css").read_text(encoding="utf-8")).replace("__BASE__", base)
@@ -574,6 +656,17 @@ def main():
         (SALIDA / salida).parent.mkdir(parents=True, exist_ok=True)
         (SALIDA / salida).write_text(texto, encoding="utf-8")
         huella.update(texto.encode("utf-8"))
+        print(f"{salida}: {len(texto.encode('utf-8')) // 1024} KB")
+    plantilla = (WEB / "pagina.plantilla.html").read_text(encoding="utf-8")
+    for pag in paginas_seo:
+        texto = pagina_producto(pag, paginas_seo, datos, plantilla, c["negocio"].get("url", ""))
+        if not texto:
+            print(f'AVISO: {pag["url"]}/ no sale: no hay productos en «{pag["categoria"]}»')
+            continue
+        salida = f'{pag["url"]}/index.html'
+        texto = texto.replace("/*ESTILOS*/", css).replace("__BASE__", base).replace("__URL__", c["negocio"].get("url", ""))
+        (SALIDA / pag["url"]).mkdir(parents=True, exist_ok=True)
+        (SALIDA / salida).write_text(con_csp(texto, salida), encoding="utf-8")
         print(f"{salida}: {len(texto.encode('utf-8')) // 1024} KB")
     # Los logos van en la caché del móvil: si cambian, la versión también tiene que cambiar.
     for logo in sorted((WEB / "logos").glob("*")):

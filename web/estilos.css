@@ -715,3 +715,26 @@ html { -webkit-tap-highlight-color: transparent; }
 .cab-promos p { margin: 6px 0 0; text-align: center; font-size: 15px; color: var(--suave, #5b5560); }
 .seccion > header.cab-promos p { margin: 6px auto 0; max-width: none; }
 .promo-precios s { font-weight: 500; color: #5b5560; margin-right: 4px; font-size: 14px; }
+
+/* Páginas de cada familia de productos (web/pagina.plantilla.html) */
+.pagina-foto { width: min(100%, 300px); height: auto; max-height: 300px; object-fit: contain; margin: 0 auto; }
+.fichas { display: grid; gap: 14px; }
+@media (min-width: 760px) { .fichas { grid-template-columns: 1fr 1fr; } }
+.ficha-pagina { display: grid; grid-template-columns: 112px 1fr; gap: 14px; align-items: start; align-content: start; padding: 14px; border-radius: var(--radio); background: var(--superficie); box-shadow: var(--contorno); }
+.ficha-pagina > img { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 12px; background: var(--papel); }
+.ficha-pagina h3 { margin: 0; font: 800 18px/1.2 var(--titular); }
+.ficha-pagina p { margin: 4px 0 0; font-size: 14.5px; color: var(--suave); }
+.precios-pagina { grid-column: 1 / -1; list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.precios-pagina a { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 46px; padding: 6px 14px; border: 1.5px solid var(--negro); border-radius: 14px; text-decoration: none; }
+.precios-pagina a:hover { background: var(--naranja); }
+.precios-pagina b { font: 900 16px/1.2 var(--titular); white-space: nowrap; }
+.precios-pagina s { margin-right: 6px; font: 600 13px/1 var(--letra); }
+.preguntas { display: grid; gap: 10px; }
+.preguntas details { padding: 0 18px; border-radius: var(--radio); background: var(--superficie); box-shadow: var(--contorno); }
+.preguntas summary { padding: 14px 0; font: 800 16px/1.3 var(--titular); cursor: pointer; }
+.preguntas p { margin: 0 0 16px; }
+.enlaces-paginas { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.enlaces-paginas a { display: block; padding: 10px 16px; border: 1.5px solid var(--negro); border-radius: 999px; font-weight: 700; font-size: 14.5px; text-decoration: none; }
+.enlaces-paginas a:hover { background: var(--naranja); }
+.posters-pagina .tarjeta .foto { aspect-ratio: 2 / 3; }
+.pagina .pie p { margin: 0; }

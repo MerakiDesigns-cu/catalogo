@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{{titulo}}</title>
+<meta name="description" content="{{descripcion}}">
+<link rel="canonical" href="__URL__{{url}}/">
+<meta name="theme-color" content="#1a171b">
+<link rel="icon" href="../logos/m-minima.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="preload" href="__BASE__fuentes/nunito.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="__BASE__fuentes/quicksand.woff2" as="font" type="font/woff2" crossorigin>
+<meta property="og:type" content="website">
+<meta property="og:title" content="{{titulo}}">
+<meta property="og:description" content="{{descripcion}}">
+<meta property="og:image" content="__URL__portada.jpg">
+<meta property="og:site_name" content="ImpresionA">
+<meta property="og:url" content="__URL__{{url}}/">
+<meta name="twitter:card" content="summary_large_image">
+{{esquema}}
+<style>/*ESTILOS*/</style>
+</head>
+<body class="pagina">
+<header class="cab">
+  <div class="envoltura">
+    <a class="marca" href="../" aria-label="ImpresionA, un servicio de Meraki Designs: catálogo">
+      <img src="../logos/impresiona-hueso.svg" alt="" width="151" height="52">
+    </a>
+    <a class="boton secundario pequeno" href="../">Ver catálogo</a>
+  </div>
+</header>
+<main>
+  <section class="portada">
+    <div class="envoltura">
+      <div class="portada-texto">
+        <h1>{{h1}}</h1>
+        <p>{{intro}}</p>
+        <ul class="datos">{{datos}}</ul>
+        <div class="acciones"><a class="boton" href="#productos">Ver precios</a></div>
+      </div>
+      {{foto}}
+    </div>
+  </section>
+  <div class="envoltura">
+    <section class="seccion" id="productos">
+      <header><div><h2>Elige <span class="n">el tuyo</span></h2><p>Toca una opción para hacer el pedido.</p></div></header>
+      {{productos}}
+    </section>
+    <section class="seccion">
+      <header><div><h2>Cómo <span class="n">se pide</span></h2></div></header>
+      <ol class="pasos">{{pasos}}</ol>
+    </section>
+    <section class="seccion">
+      <header><div><h2>Preguntas <span class="n">frecuentes</span></h2></div></header>
+      <div class="preguntas">{{preguntas}}</div>
+    </section>
+    {{otras}}
+  </div>
+</main>
+<footer class="pie corto">{{pie}}</footer>
+</body>
+</html>

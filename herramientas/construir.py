@@ -345,12 +345,42 @@ def medidas_promos(promociones):
     return dict(sorted(out.items()))
 
 
+def promo_inicial(x, medidas):
+    """La misma tarjeta que promocion() de app.js, sin la cuenta atrás ni los enlaces de WhatsApp."""
+    def imagen(f, alt):
+        m = medidas.get(f)
+        return (f'<img src="img/promos/{esc(f)}.webp" alt="{esc(alt)}"' + (f' width="{m[0]}" height="{m[1]}"' if m else "")
+                + ' loading="lazy" decoding="async">')
+    precios = "".join(
+        f'<p><span>{esc(q["et"])}</span><b>' + (f'<s>{q["antes"]} CUP</s> ' if q.get("antes") else "")
+        + (f'de {q["cup"][0]} a {q["cup"][1]} CUP' if len(q["cup"]) > 1 else f'{q["cup"][0]} CUP') + "</b></p>"
+        for q in x["precios"])
+    hasta = x.get("hasta")
+    return ('<article class="promo-colab"><div class="promo-logos"><img src="logos/meraki-horizontal.svg" alt="Meraki Designs" '
+            'width="143" height="56">' + ('<b aria-hidden="true">×</b>' + imagen(x["logo"], x["socio"]) if x.get("logo") else "")
+            + f'</div><h3>{esc(x["titulo"])}</h3>' + (f'<p>{esc(x["texto"])}</p>' if x.get("texto") else "")
+            + f'<div class="promo-fotos n{len(x["fotos"])}">'
+            + "".join(imagen(f, "" if i else "Promoción: " + x["titulo"]) for i, f in enumerate(x["fotos"])) + "</div>"
+            + f'<div class="promo-precios">{precios}'
+            + (f"<small>Hasta el {hasta[8:]}/{hasta[5:7]}</small>" if hasta else "") + "</div><ul>"
+            + "".join(f"<li>{esc(t)}</li>" for t in x["puntos"]) + "</ul>"
+            + f'<a class="boton" href="#{esc(x.get("producto") or "promociones")}">Haz tu pedido aquí</a>'
+            + (f'<small>En colaboración con <a href="https://instagram.com/{esc(x["instagram"])}">@{esc(x["instagram"])}</a></small>'
+               if x.get("instagram") else "")
+            + ('<p class="promo-cuenta"><span>Esta oferta termina en</span> <b>&nbsp;</b></p>' if hasta else "") + "</article>")
+
+
 def contenido_inicial(datos):
     """Lo que la página trae ya escrito, antes de que app.js la pinte: así los buscadores leen el catálogo
     sin ejecutar JavaScript y la página no salta al cargar. app.js (pintarInicio) lo sustituye entero por la
-    versión completa, así que las clases deben ser las mismas. Las promociones con fecha no van aquí."""
+    versión completa, así que las clases y las alturas deben ser las mismas (si cambia una, cambia la otra)."""
     n, r = datos["negocio"], datos["resenas"]
     chips, secciones = [], []
+    if datos["promociones"]:
+        chips.append('<a href="#promociones">Promociones</a>')
+        secciones.append('<section class="seccion" id="promociones"><header class="cab-promos"><h2>Promociones</h2>'
+                         '<p>Disponibles por tiempo limitado</p></header><div class="promos">'
+                         + "".join(promo_inicial(x, datos["medidas"]) for x in datos["promociones"]) + "</div></section>")
     for c in datos["categorias"]:
         ps = [p for p in datos["productos"] if p["cat"] == c["id"]]
         if c.get("oculta") or not ps:
@@ -366,8 +396,12 @@ def contenido_inicial(datos):
                 f'alt="{esc(alt)}" loading="lazy" decoding="async" width="480" height="480"></div>'
                 f'<div class="info"><h3>{esc(p["nombre"])}</h3><div class="precio">'
                 f'{"<small>desde</small>" if len(p["v"]) > 1 else ""}<b>{v["cup"]} CUP</b></div></div></a>')
-        secciones.append(f'<section class="seccion" id="{esc(c["id"])}"><header><div><h2>{esc(c["nombre"])}</h2>'
-                         f'<p>{esc(c["texto"])}</p></div></header>'
+        cabecera = (f'<header class="cabecera-animada"><h2 class="sr">{esc(c["nombre"])}</h2>'
+                    f'<div class="anim" data-svg="img/{c["animacion"]}.svg" aria-hidden="true"></div>'
+                    f'<p class="anim-texto">{esc(c["texto"])}</p></header>'
+                    if re.fullmatch(r"[a-z0-9-]+", c.get("animacion") or "") else
+                    f'<header><div><h2>{esc(c["nombre"])}</h2><p>{esc(c["texto"])}</p></div></header>')
+        secciones.append(f'<section class="seccion" id="{esc(c["id"])}">{cabecera}'
                          f'<div class="rejilla{" fila" if c.get("fila") else ""}">{"".join(tarjetas)}</div></section>')
     cerrado = n["horario"].get("modo") == "cerrado"
     nota = f'{r["nota"]:.1f}'.replace(".", ",")

@@ -253,7 +253,7 @@
   function pub(clase, texto) { var e = $("#pub"); e.className = "pub " + clase; e.textContent = texto; }
   function estadoPublicacion() {
     if (S.publicando) return;
-    if (S.cambios.length) pub("", S.cambios.length + (S.cambios.length === 1 ? " cambio sin publicar" : " cambios sin publicar"));
+    if (S.cambios.length) pub("cambios", S.cambios.length + (S.cambios.length === 1 ? " cambio" : " cambios"));
     else pub("ok", "Al día");
   }
   function aviso(t, ms) {
@@ -288,7 +288,8 @@
   function pintarConectar(error) {
     pub("", "Sin conectar");
     $("#app").innerHTML = '<div class="conectar">' +
-      "<h1>Conecte su <span class=\"n\">GitHub</span></h1>" +
+      '<img class="logo-conectar" src="../logos/impresiona.svg" alt="ImpresionA" width="190" height="67">' +
+      "<h1>Conecte su GitHub</h1>" +
       "<p>Esta app guarda los cambios del catálogo directamente en su repositorio <code>" + esc(REPO) + "</code>. Necesita un permiso personal de GitHub, que se guarda solo en este móvil.</p>" +
       '<div class="tarjeta-form"><h2>Cómo crear el permiso (una sola vez)</h2><ol>' +
       '<li>Abra <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com › Settings › Fine-grained tokens › Generate new token</a> con la cuenta <b>MerakiDesigns-cu</b>.</li>' +
@@ -311,15 +312,33 @@
   }
 
   /* ---------- pantalla principal ---------- */
+  /* Iconos del menú (trazo redondeado y grueso, sin líneas finas) */
+  var ICO = {
+    productos: '<path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v8"/>',
+    xl: '<rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8.5 16.5l3-4 2.2 2.6 1.8-2"/><circle cx="14.5" cy="8.5" r="1"/>',
+    tarjetas: '<rect x="3" y="5.5" width="18" height="13" rx="3.5"/><path d="M3 10.5h18M7 15h4"/>',
+    resenas: '<path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/>',
+    negocio: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+    buscar: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/>',
+    flecha: '<path d="M9 6l6 6-6 6"/>',
+    foto: '<rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9.5" r="1.6"/><path d="M5 17l4.5-4.5 3 3 2.5-2.5L19 16"/>'
+  };
+  var svg = function (n, clase) { return '<svg viewBox="0 0 24 24" aria-hidden="true"' + (clase ? ' class="' + clase + '"' : "") + ">" + ICO[n] + "</svg>"; };
+  var PESTANAS = [["productos", "Productos"], ["xl", "Pósters XL"], ["tarjetas", "Tarjetas"], ["resenas", "Reseñas"], ["negocio", "Negocio"]];
+  var CORTO = { xl: "XL" };
+  function numeritos() {
+    return { tarjetas: T.datos ? T.datos.pendientes.length : 0, resenas: T.datos && T.datos.resenas ? T.datos.resenas.length : 0 };
+  }
+
   function pintar(errores) {
     if (!S.cat) return;
-    var pend = T.datos ? T.datos.pendientes.length : 0;
-    var nres = T.datos && T.datos.resenas ? T.datos.resenas.length : 0;
-    var pest = [["productos", "Productos"], ["xl", "XL"], ["tarjetas", "Tarjetas" + (pend ? " (" + pend + ")" : "")],
-      ["resenas", "Reseñas" + (nres ? " (" + nres + ")" : "")], ["negocio", "Negocio"]];
-    $("#app").innerHTML = '<div class="pestanas"><nav role="tablist" aria-label="Secciones">' +
-      pest.map(function (p) { return '<button role="tab" data-tab="' + p[0] + '" aria-selected="' + (S.tab === p[0]) + '">' + p[1] + "</button>"; }).join("") +
-      '</nav></div><div class="envoltura"><div class="panel" id="panel">' +
+    var n = numeritos();
+    $("#titulo-pag").textContent = PESTANAS.filter(function (p) { return p[0] === S.tab; })[0][1];
+    $("#app").innerHTML = '<nav class="menu-app" aria-label="Secciones"><div class="marca-lateral"><img src="../logos/impresiona-hueso.svg" alt="ImpresionA" width="176" height="62"></div><ul>' +
+      PESTANAS.map(function (p) {
+        return '<li><button data-tab="' + p[0] + '"' + (S.tab === p[0] ? ' aria-current="page"' : "") + ">" + svg(p[0]) + "<span>" + (CORTO[p[0]] || p[1]) + "</span>" +
+          '<span class="num"' + (n[p[0]] ? "" : " hidden") + ' aria-label="' + (n[p[0]] || 0) + ' pendientes">' + (n[p[0]] || "") + "</span></button></li>";
+      }).join("") + '</ul></nav><div class="envoltura"><div class="panel" id="panel">' +
       (errores && errores.length ? '<ul class="errores">' + errores.map(function (e) { return "<li>" + esc(e) + "</li>"; }).join("") + "</ul>" : "") +
       "</div></div>";
     $$("[data-tab]").forEach(function (b) {
@@ -331,11 +350,14 @@
 
   function pintarBarra() {
     var b = $(".barra-guardar");
+    document.body.classList.toggle("con-barra", S.cambios.length > 0);
     if (!S.cambios.length) { if (b) b.remove(); return; }
     if (!b) { b = document.createElement("div"); b.className = "barra-guardar"; document.body.appendChild(b); }
-    b.innerHTML = '<div class="envoltura"><button class="boton secundario" id="descartar">Descartar</button>' +
+    var k = S.cambios.length;
+    b.innerHTML = '<div class="envoltura"><div class="cont-barra"><div class="txt"><b>' + k + (k === 1 ? " cambio" : " cambios") + '</b><span>' + (S.publicando ? "Subiendo a GitHub…" : "sin publicar") + "</span></div>" +
+      '<button class="boton secundario" id="descartar"' + (S.publicando ? " disabled" : "") + '>Descartar</button>' +
       '<button class="boton" id="publicar"' + (S.publicando ? " disabled" : "") + ">" +
-      (S.publicando ? "Publicando…" : "Publicar " + S.cambios.length + (S.cambios.length === 1 ? " cambio" : " cambios")) + "</button></div>";
+      (S.publicando ? "Publicando…" : "Publicar") + "</button></div></div>";
     $("#publicar").addEventListener("click", publicar);
     $("#descartar").addEventListener("click", function () {
       if (!confirm("¿Descartar los " + S.cambios.length + " cambios sin publicar? No se puede deshacer.")) return;
@@ -348,24 +370,54 @@
     return estado === "agotado" ? '<span class="chip agotado">Agotado</span>' : estado === "oculto" ? '<span class="chip oculto">Oculto</span>' : "";
   }
 
+  // Foto de una fila: si la miniatura no existe se prueba la grande y, si tampoco, se muestra un icono
+  function fotoFila(n) {
+    return n ? '<img src="' + esc(fotoUrl(n)) + '" alt="" loading="lazy" width="68" height="68" data-n="' + esc(n) + '">' : '<span class="sin-foto">' + svg("foto") + "</span>";
+  }
+  document.addEventListener("error", function (e) {
+    var im = e.target;
+    if (!im || im.tagName !== "IMG" || !im.hasAttribute("data-n")) return;
+    if (!im.hasAttribute("data-grande")) { im.setAttribute("data-grande", "1"); im.src = "../img/" + im.getAttribute("data-n") + ".webp"; return; }
+    var s = document.createElement("span"); s.className = "sin-foto"; s.innerHTML = svg("foto"); im.replaceWith(s);
+  }, true);
+  // Precio de una fila: en CUP (lo que ve el cliente) y, pequeño, en USD
+  function precioDos(p) {
+    var vs = variantes(p), min = vs.reduce(function (a, v) { return v.usd != null && (a == null || v.usd < a) ? v.usd : a; }, null);
+    if (min == null) return '<span class="precio">Sin precio</span>';
+    return '<span class="precio">' + (vs.length > 1 ? "desde " : "") + cupTxt(min) + "<small>" + usdTxt(min) + "</small></span>";
+  }
+  function filaProducto(p) {
+    var n = variantes(p).length;
+    return '<li><button class="fila" data-id="' + esc(p.id) + '">' + fotoFila(p.foto) +
+      "<span><b>" + esc(p.nombre) + "</b>" + precioDos(p) + (n > 1 ? "<small>" + n + " opciones</small>" : "") + "</span>" +
+      '<span class="lado">' + chipEstado(p.estado) + svg("flecha", "flecha") + "</span></button></li>";
+  }
+
   function panelProductos(el) {
     var c = S.cat, f = slug(S.filtro);
-    var html = '<div class="herramientas"><input id="buscar" type="search" placeholder="Buscar producto…" aria-label="Buscar producto" value="' + esc(S.filtro) + '">' +
-      '<button class="boton pequeno" id="nuevo">+ Nuevo</button></div>';
+    if (S.filtroCat && !c.categorias.some(function (k) { return k.id === S.filtroCat; })) S.filtroCat = "";
+    var fechaTasa = String(S.tasaFecha || "").replace(/^(\d{4})-(\d{2})-(\d{2})$/, "$3/$2/$1");
+    var html = '<div class="dato-tasa"><b>1 USD = ' + (S.tasa || "—") + ' CUP</b><span>Tasa de elTOQUE' + (fechaTasa ? " del " + esc(fechaTasa) : "") + ". Se actualiza sola cada lunes.</span></div>" +
+      '<div class="herramientas"><div class="buscar-caja">' + svg("buscar") + '<input id="buscar" type="search" placeholder="Buscar producto…" aria-label="Buscar producto" value="' + esc(S.filtro) + '"></div>' +
+      '<button class="boton" id="nuevo">+ Nuevo</button></div>';
+    html += '<div class="filtros" role="group" aria-label="Filtrar por categoría"><button data-cat="" aria-pressed="' + !S.filtroCat + '">Todos <small>' + c.productos.length + "</small></button>" +
+      c.categorias.map(function (k) {
+        var n = c.productos.filter(function (p) { return p.categoria === k.id; }).length;
+        return n ? '<button data-cat="' + esc(k.id) + '" aria-pressed="' + (S.filtroCat === k.id) + '">' + esc(k.nombre) + " <small>" + n + "</small></button>" : "";
+      }).join("") + "</div>";
     var hay = false;
     c.categorias.forEach(function (k) {
+      if (S.filtroCat && S.filtroCat !== k.id) return;
       var ps = c.productos.filter(function (p) { return p.categoria === k.id && (!f || slug(p.nombre).indexOf(f) >= 0); });
       if (!ps.length) return;
       hay = true;
-      html += '<section class="grupo-cat"><h2>' + esc(k.nombre) + '</h2><ul class="lista">' + ps.map(function (p) {
-        return '<li><button class="fila" data-id="' + esc(p.id) + '"><img src="' + esc(fotoUrl(p.foto)) + '" alt="" loading="lazy" width="52" height="52">' +
-          "<span><b>" + esc(p.nombre) + "</b><small>" + esc(precioFila(p)) + (variantes(p).length > 1 ? " · " + variantes(p).length + " opciones" : "") + "</small></span>" +
-          chipEstado(p.estado) + "</button></li>";
-      }).join("") + "</ul></section>";
+      html += '<section class="grupo-cat"><h2>' + esc(k.nombre) + " <small>" + ps.length + (ps.length === 1 ? " producto" : " productos") + '</small></h2><ul class="lista">' + ps.map(filaProducto).join("") + "</ul></section>";
     });
     if (!hay) html += '<p class="vacio-lista">Ningún producto coincide con «' + esc(S.filtro) + "». Pruebe con otra palabra o cree uno nuevo.</p>";
-    html += '<p class="nota">Tasa usada para calcular los CUP: ' + (S.tasa || "—") + (S.tasaFecha ? " (elTOQUE, " + esc(S.tasaFecha) + ")" : "") + ". Se actualiza sola cada lunes.</p>";
     el.insertAdjacentHTML("beforeend", html);
+    $$("[data-cat]").forEach(function (b) {
+      b.addEventListener("click", function () { S.filtroCat = b.getAttribute("data-cat"); pintar(); });
+    });
     $("#buscar").addEventListener("input", function () {
       S.filtro = this.value; var pos = this.selectionStart; pintar(); var b = $("#buscar"); b.focus(); b.setSelectionRange(pos, pos);
     });
@@ -568,12 +620,14 @@
       '<div class="dos">' + campoPrecio("xl-usd", "Precio USD", x.usd) +
       '<label class="campo"><span>Nombre en el vale</span><input id="xl-vale" value="' + esc(x.vale) + '"></label></div>' +
       '<p class="nota">En el vale sale como «' + esc(x.vale) + ': Título». Un póster puede tener su propio precio (oferta).</p></div>' +
-      '<div class="herramientas"><input id="buscar" type="search" placeholder="Buscar título…" aria-label="Buscar póster" value="' + esc(S.filtro) + '"><button class="boton pequeno" id="nuevo-xl">+ Nuevo</button></div>' +
+      '<div class="herramientas"><div class="buscar-caja">' + svg("buscar") + '<input id="buscar" type="search" placeholder="Buscar título…" aria-label="Buscar póster" value="' + esc(S.filtro) + '"></div><button class="boton" id="nuevo-xl">+ Nuevo</button></div>' +
+      '<p class="nota">' + x.titulos.length + " títulos de pósters XL en stock.</p>" +
       '<ul class="lista">' + x.titulos.map(function (t, i) {
         if (S.filtro && slug(t.t).indexOf(slug(S.filtro)) < 0) return "";
-        return '<li><button class="fila" data-i="' + i + '"><img src="' + esc(fotoUrl(t.foto)) + '" alt="" loading="lazy" width="52" height="52">' +
-          "<span><b>" + esc(t.t) + "</b><small>" + esc(usdTxt(t.usd != null ? t.usd : x.usd)) + " · " + cupTxt(t.usd != null ? t.usd : x.usd) + (t.antes ? " · oferta" : "") + "</small></span>" +
-          chipEstado(t.estado) + "</button></li>";
+        var u = t.usd != null ? t.usd : x.usd;
+        return '<li><button class="fila" data-i="' + i + '">' + fotoFila(t.foto) +
+          "<span><b>" + esc(t.t) + '</b><span class="precio">' + cupTxt(u) + "<small>" + esc(usdTxt(u)) + (t.antes ? " · oferta" : "") + "</small></span></span>" +
+          '<span class="lado">' + chipEstado(t.estado) + svg("flecha", "flecha") + "</span></button></li>";
       }).join("") + "</ul>");
     var precio = function () { var s = $(".tarjeta-form .cup"), v = num($(".xl-usd").value); s.textContent = v != null ? "≈ " + cupTxt(v) + " en la web" : ""; };
     precio();
@@ -795,9 +849,12 @@
   }
   function pintarPestanas() {
     if (!T.datos) return;
-    var b = $('[data-tab="tarjetas"]'), n = T.datos.pendientes.length, br = $('[data-tab="resenas"]'), nr = (T.datos.resenas || []).length;
-    if (b) b.textContent = "Tarjetas" + (n ? " (" + n + ")" : "");
-    if (br) br.textContent = "Reseñas" + (nr ? " (" + nr + ")" : "");
+    var n = numeritos();
+    ["tarjetas", "resenas"].forEach(function (k) {
+      var e = $('[data-tab="' + k + '"] .num');
+      if (!e) return;
+      e.textContent = n[k] || ""; e.hidden = !n[k]; e.setAttribute("aria-label", n[k] + " pendientes");
+    });
   }
 
   /* ---------- reseñas que dejan los clientes en el catálogo ----------
@@ -912,10 +969,10 @@
       return;
     }
     var d = T.datos, np = d.pendientes.length;
-    el.insertAdjacentHTML("beforeend", '<div class="seg" role="tablist" aria-label="Vista de tarjetas">' +
+    el.insertAdjacentHTML("beforeend", '<div class="vista-tarjetas"><div class="seg" style="flex:1;min-width:260px" role="radiogroup" aria-label="Vista de tarjetas">' +
       [["pendientes", "Pendientes" + (np ? " (" + np + ")" : "")], ["clientes", "Clientes (" + d.clientes.length + ")"]].map(function (v) {
         return '<label><input type="radio" name="tj-vista" value="' + v[0] + '"' + (T.vista === v[0] ? " checked" : "") + "><span>" + v[1] + "</span></label>";
-      }).join("") + '</div><button class="enlace" id="tj-recargar">Actualizar</button>');
+      }).join("") + '</div><button class="enlace" id="tj-recargar">Actualizar</button></div>');
     $$('input[name="tj-vista"]').forEach(function (r) { r.addEventListener("change", function () { T.vista = r.value; pintar(); }); });
     $("#tj-recargar").addEventListener("click", function () { T.datos = null; pintar(); cargarTarjetas(); });
     if (T.vista === "pendientes") vistaPendientes(el); else vistaClientes(el);
@@ -933,19 +990,20 @@
       var opciones = d.clientes.map(function (c) {
         return '<option value="' + esc(c.id) + '"' + (cli && cli.id === c.id ? " selected" : "") + ">" + esc(c.nombre) + (c.telefono ? " · " + esc(c.telefono) : "") + "</option>";
       }).join("");
-      el.insertAdjacentHTML("beforeend", '<section class="tarjeta-form" data-p="' + p.fila + '">' +
-        "<h2>" + esc(p.nombre || "Sin nombre") + ' <small class="nota">· ' + esc(p.fecha) + " · " + esc(p.pedido) + "</small></h2>" +
-        '<p class="nota">Tel. ' + esc(p.telefono) + " · " + p.cup + " CUP" + (p.express ? " · con express" : "") +
-        (p.referido ? " · invitado por <b>" + esc(p.referido) + "</b> (gana la medalla Altavoz si es un cliente nuevo y el pedido es de 1800 CUP o más; aprueba solo cuando esté cobrado)" : "") + "</p>" +
+      el.insertAdjacentHTML("beforeend", '<section class="pedido" data-p="' + p.fila + '">' +
+        '<header><div><h2>' + esc(p.nombre || "Sin nombre") + "</h2><p>" + esc(p.fecha) + " · " + esc(p.pedido) + " · Tel. " + esc(p.telefono) + '</p></div>' +
+        '<div class="monto">' + p.cup + " CUP" + (p.express ? "<small>con express</small>" : "") + "</div></header>" +
+        '<div class="cuerpo-ped">' +
+        (p.referido ? '<p class="nota">Invitado por <b>' + esc(p.referido) + "</b>: gana la medalla Altavoz si es un cliente nuevo y el pedido es de 1800 CUP o más. Aprueba solo cuando esté cobrado.</p>" : "") +
         '<ul class="avisos">' + p.lineas.map(function (l) { return "<li>" + (l.q > 1 ? l.q + " × " : "") + esc(l.nombre) + " — " + l.cup + " CUP</li>"; }).join("") + "</ul>" +
         '<label class="campo"><span>Tarjeta</span><select class="p-cli"><option value="">Crear tarjeta nueva: ' + esc(p.nombre) + "</option>" + opciones + "</select>" +
         '<small>' + (cli ? "Encontrada por su teléfono." : "No hay ninguna tarjeta con este teléfono.") + "</small></label>" +
         '<div class="dos"><label class="campo"><span>Monto USD</span><input class="p-monto" inputmode="decimal" value="' + String(monto).replace(".", ",") + '"><small>Tasa ' + (S.tasa || "—") + "</small></label>" +
-        '<div class="campo"><span>Suma</span><b class="p-suma"></b></div></div>' +
-        '<fieldset class="grupo"><legend>Logros</legend><div class="p-logros">' + LOGROS_AUTO.map(function (n) {
+        '<div class="campo"><span>Suma a la tarjeta</span><b class="suma p-suma"></b></div></div>' +
+        '<fieldset class="grupo"><legend>Logros</legend><div class="logros-grid p-logros">' + LOGROS_AUTO.map(function (n) {
           return '<label class="casilla"><input type="checkbox" value="' + esc(n) + '"' + (logros.indexOf(n) >= 0 ? " checked" : "") + "> " + esc(n) + (logros.indexOf(n) >= 0 ? " ✓ detectado" : "") + "</label>";
         }).join("") + "</div></fieldset>" +
-        '<div class="fila-accion"><button class="boton secundario p-rechazar" style="color:var(--texto);border-color:var(--negro)">Rechazar</button><button class="boton p-aprobar">Aprobar</button></div></section>');
+        '<div class="fila-accion"><button class="boton secundario p-rechazar">Rechazar</button><button class="boton p-aprobar">Aprobar</button></div></div></section>');
       var sec = $('[data-p="' + p.fila + '"]');
       var actualizar = function () {
         var c = $(".p-cli", sec).value ? clientePorId($(".p-cli", sec).value) : null;
@@ -999,12 +1057,13 @@
     var f = normal(T.filtro), lista = T.datos.clientes.filter(function (c) {
       return !f || normal(c.nombre).indexOf(f) >= 0 || String(c.telefono).indexOf(T.filtro.replace(/\D/g, "") || "~") >= 0;
     }).sort(function (a, b) { return (b.ultima || "").localeCompare(a.ultima || ""); });
-    el.insertAdjacentHTML("beforeend", '<div class="herramientas"><input id="buscar" type="search" placeholder="Buscar por nombre o teléfono…" aria-label="Buscar cliente" value="' + esc(T.filtro) + '">' +
-      '<button class="boton pequeno" id="tj-nueva">+ Nueva</button></div>' +
+    el.insertAdjacentHTML("beforeend", '<div class="herramientas"><div class="buscar-caja">' + svg("buscar") + '<input id="buscar" type="search" placeholder="Nombre o teléfono…" aria-label="Buscar cliente por nombre o teléfono" value="' + esc(T.filtro) + '"></div>' +
+      '<button class="boton" id="tj-nueva">+ Nueva</button></div>' +
       (lista.length ? '<ul class="lista">' + lista.map(function (c) {
-        return '<li><button class="fila" data-c="' + esc(c.id) + '" style="grid-template-columns:1fr auto">' +
-          "<span><b>" + esc(c.nombre) + "</b><small>" + c.sellos + (c.sellos === 1 ? " sello" : " sellos") + " · " + esc(c.nivel) + " · " + String(c.gastado).replace(".", ",") + " USD" + (c.telefono ? " · " + esc(c.telefono) : "") + "</small></span>" +
-          '<span class="chip">' + esc(c.nivel) + "</span></button></li>";
+        return '<li><button class="fila cli" data-c="' + esc(c.id) + '">' +
+          '<span class="sellos-n" aria-label="' + c.sellos + (c.sellos === 1 ? " sello" : " sellos") + '">' + c.sellos + "</span>" +
+          "<span><b>" + esc(c.nombre) + "</b><small>" + String(c.gastado).replace(".", ",") + " USD gastados" + (c.telefono ? " · " + esc(c.telefono) : "") + "</small></span>" +
+          '<span class="lado"><span class="chip">' + esc(c.nivel) + "</span>" + svg("flecha", "flecha") + "</span></button></li>";
       }).join("") + "</ul>" : '<p class="vacio-lista">Ningún cliente coincide. Pruebe con otra búsqueda o cree uno nuevo.</p>'));
     $("#buscar").addEventListener("input", function () { T.filtro = this.value; var pos = this.selectionStart; pintar(); var b = $("#buscar"); b.focus(); b.setSelectionRange(pos, pos); });
     $("#tj-nueva").addEventListener("click", nuevoCliente);
@@ -1033,9 +1092,9 @@
     var canjeables = premios.filter(function (p) { return p.tipo === "consumible"; });
     var enlace = c.codigo ? enlaceTarjeta(c) : "";
     abrirHoja(c.nombre,
-      '<div class="dos"><div><b style="font-size:28px">' + c.sellos + '</b><br><span class="nota">sellos</span></div><div><b>' + esc(c.nivel) + "</b><br><span class=\"nota\">" + String(c.gastado).replace(".", ",") + " USD gastados</span></div></div>" +
+      '<div class="stats-ficha"><div><b>' + c.sellos + "</b><span>" + (c.sellos === 1 ? "sello" : "sellos") + '</span></div><div class="nivel"><b>' + esc(c.nivel) + "</b><span>" + String(c.gastado).replace(".", ",") + " USD gastados</span></div></div>" +
       (enlace ? '<div class="bloque"><b>Enlace de su tarjeta</b><code style="word-break:break-all">' + esc(enlace) + '</code><div class="fila-accion"><button class="boton pequeno" id="cf-copiar">Copiar</button>' +
-        '<a class="boton secundario pequeno" style="color:var(--texto);border-color:var(--negro)" target="_blank" rel="noopener" href="' + esc(enlace) + '">Abrir</a></div></div>' : "") +
+        '<a class="boton secundario pequeno" target="_blank" rel="noopener" href="' + esc(enlace) + '">Abrir</a></div></div>' : "") +
       '<div class="fila-edit"><label class="campo"><span>Teléfono</span><input id="cf-tel" type="tel" value="' + esc(c.telefono) + '"></label><button class="boton pequeno" id="cf-guardar-tel" style="min-height:48px">Guardar</button></div>' +
       '<p class="nota">Logros: ' + (c.logros.length ? esc(c.logros.join(", ")) : "ninguno todavía") + " · Compras: " + c.compras + (c.ultima ? " · Última: " + esc(c.ultima) : "") + "</p>" +
       '<section class="bloque"><b>Registrar una compra</b><label class="campo"><span>Producto</span><input id="cf-prod" placeholder="Ej.: 12 polaroids"></label>' +
